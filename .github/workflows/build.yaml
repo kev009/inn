@@ -1,52 +1,66 @@
-name: MSan comparison
+name: MSan dependencies
 "on": [push]
 jobs:
   memory-sanitizer:
-    name: MSan ${{ matrix.os }} fortify=${{ matrix.fortify }}
+    name: MSan sqlite=${{ matrix.sqlite }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, fortify: 2 }
-          - { os: ubuntu-latest, fortify: 0 }
-          - { os: ubuntu-24.04, fortify: 0 }
-    runs-on: ${{ matrix.os }}
+        sqlite: [false, true]
     timeout-minutes: 15
     permissions:
       contents: read
     env:
       C_TAP_VERBOSE: 1
+      CC: clang -fsanitize=memory -fsanitize-memory-track-origins=2
+      CFLAGS: -O1 -g -fno-omit-frame-pointer -fno-optimize-sibling-calls -fPIE
     steps:
       - uses: actions/checkout@v7
       - name: Install test dependencies
         run: sudo ci/install
-      - name: Build with MemorySanitizer
-        env:
-          MSAN_OPTIONS: halt_on_error=0:exit_code=0
+      - name: Identify build environment
+        id: compiler
         run: |
-          clang --version
-          ldd --version
+          { clang --version; getconf GNU_LIBC_VERSION; echo "$CC $CFLAGS"; } | sha256sum | cut -d' ' -f1 | sed 's/^/key=/' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: sqlite
+        if: matrix.sqlite
+        with:
+          path: ${{ runner.temp }}/msan-sqlite
+          key: msan-sqlite-${{ runner.arch }}-${{ steps.compiler.outputs.key }}-${{ hashFiles('ci/msan-sqlite') }}
+      - name: Build SQLite
+        if: matrix.sqlite && steps.sqlite.outputs.cache-hit != 'true'
+        run: ci/msan-sqlite
+      - name: Build with MemorySanitizer
+        run: |
           ./autogen
+          $CC $CFLAGS -c ci/msan-services.c -o "$RUNNER_TEMP/services.o"
           ./configure \
-            CC='clang -fsanitize=memory -fsanitize-memory-track-origins=2' \
-            CFLAGS='-O1 -g -fno-omit-frame-pointer -fno-optimize-sibling-calls -fPIE -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=${{ matrix.fortify }}' LDFLAGS=-pie --disable-hardening-flags \
+            LDFLAGS="-pie -Wl,--wrap=getservbyname,--wrap=getservbyport $RUNNER_TEMP/services.o" \
+            --disable-hardening-flags ac_cv_func_strlcpy=no ac_cv_func_strlcat=no \
             --disable-shared --enable-keywords \
             --without-bdb --without-blocklist --without-canlock \
             --without-krb5 --without-openssl --without-perl --without-python \
-            --without-sasl --without-sqlite3 --without-zlib
+            --without-sasl ${{ matrix.sqlite && '--with-sqlite3="$RUNNER_TEMP/msan-sqlite"' || '--without-sqlite3' }} --without-zlib
           make -j"$(nproc)"
-          nm -u lib/getfqdn.o
-          nm -D frontends/sm | grep -E 'gethostname|__read_chk|pread' || true
           make -C tests -j"$(nproc)" build
+          if [ -d "$RUNNER_TEMP/msan-sqlite" ]; then
+            nm storage/ovsqlite/ovsqlite-server | grep ' T sqlite3_open$'
+          fi
       - name: Run the test suite
         env:
           MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
         run: make -j"$(nproc)" test
+      - name: Diagnose reader setup
+        if: failure()
+        working-directory: tests
+        run: ./nnrpd/auth-program.t
       - name: Upload MemorySanitizer reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: msan-${{ matrix.os }}-${{ matrix.fortify }}
+          name: msan-sqlite-${{ matrix.sqlite }}
           path: ${{ runner.temp }}/msan.*
           if-no-files-found: ignore
           retention-days: 14
