@@ -43,12 +43,13 @@ putenv can retain its argument.  Author testing stays disabled because the
 xmalloc retry tests deliberately set an address-space limit smaller than
 AddressSanitizer's shadow mapping.
 
-The x86-64 Linux MemorySanitizer job builds INN, SQLite, zlib, and Berkeley
-DB with origin tracking and uses Ubuntu's system libc.  It links static
-archives into INN to exercise compressed SQLite and ovdb overview.  Berkeley
-DB is built with `--enable-umrw` so it initializes unused record fields and
-lock request timeouts that its instrumented code reads.  Each
-library has a separate cache keyed by its pinned source and build recipe,
+The x86-64 Linux MemorySanitizer job builds INN, SQLite, zlib, Berkeley DB,
+libcanlock, and OpenSSL with origin tracking and uses Ubuntu's system libc.
+It links static archives into INN to exercise compressed SQLite, ovdb
+overview, Cancel-Lock, and TLS support.  Berkeley DB is built with
+`--enable-umrw` so it initializes unused record fields and lock request
+timeouts that its instrumented code reads.  Each library has a separate
+cache keyed by its pinned source and build recipe,
 Clang and glibc versions, target architecture, and compiler flags.  On a
 cache hit the job restores the library and headers.  A change to one recipe
 rebuilds only that dependency.  Other optional libraries are disabled.
