@@ -2,7 +2,7 @@ name: Build an instrumented MSan dependency
 description: Restore or build the static library and headers for an INN dependency
 inputs:
   library:
-    description: Library name in ci/msan-<library>
+    description: Library name in ci/msan/<library>
     required: true
   compiler:
     description: Fingerprint of the compiler, libc and build flags
@@ -14,12 +14,12 @@ runs:
       id: cache
       with:
         path: ${{ runner.temp }}/msan-${{ inputs.library }}
-        key: msan-${{ inputs.library }}-${{ runner.arch }}-${{ inputs.compiler }}-${{ hashFiles(format('ci/msan-{0}', inputs.library)) }}
+        key: msan-${{ inputs.library }}-${{ runner.arch }}-${{ inputs.compiler }}-${{ hashFiles(format('ci/msan/{0}*', inputs.library)) }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         LIBRARY: ${{ inputs.library }}
-      run: '"ci/msan-$LIBRARY"'
+      run: '"ci/msan/$LIBRARY"'
     - name: Check the archive for MemorySanitizer instrumentation
       shell: bash
       env:

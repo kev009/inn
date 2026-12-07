@@ -58,7 +58,7 @@ rebuilds only that dependency.  Other optional libraries are disabled.
 This configuration uses PIE and disables fortification so calls such as
 gethostname reach the corresponding MemorySanitizer interceptors.  It builds
 INN's strlcpy and strlcat replacements with instrumentation.  The linker
-wrappers in `ci/msan-services.c` describe the fields glibc fills in for
+wrappers in `ci/msan/services.c` describe the fields glibc fills in for
 getservbyname and getservbyport.  All enabled tests run, and a report from
 any test process fails the job.  The log groups repeated summaries and the
 artifact retains the full reports.

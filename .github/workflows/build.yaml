@@ -84,39 +84,39 @@ jobs:
           key=$({ clang --version; getconf GNU_LIBC_VERSION; echo "$CC $CFLAGS"; } | sha256sum)
           echo "key=${key%% *}" >> "$GITHUB_OUTPUT"
       - name: Prepare SQLite
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: sqlite
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Prepare zlib
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: zlib
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Prepare Berkeley DB
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: bdb
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Prepare libcanlock
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: canlock
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Prepare OpenSSL
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: openssl
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Prepare Cyrus SASL
-        uses: ./.github/actions/msan-dependency
+        uses: ./ci/msan
         with:
           library: sasl
           compiler: ${{ steps.compiler.outputs.key }}
       - name: Build with MemorySanitizer
         run: |
           ./autogen
-          clang -fsanitize=memory -c ci/msan-services.c -o "$RUNNER_TEMP/services.o"
+          clang -fsanitize=memory -c ci/msan/services.c -o "$RUNNER_TEMP/services.o"
           ./configure \
             LDFLAGS="-pie -Wl,--wrap=getservbyname,--wrap=getservbyport $RUNNER_TEMP/services.o" \
             LIBS="-L$RUNNER_TEMP/msan-bdb/lib -ldb" \

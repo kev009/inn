@@ -4,9 +4,6 @@ File Name                             Description
 .codespellrc                          Configuration for codespell
 .github                               GitHub configuration (Directory)
 .github/CODE_OF_CONDUCT.md            Code of Conduct of the project
-.github/actions                       Local GitHub Actions (Directory)
-.github/actions/msan-dependency       Cache an instrumented dependency (Directory)
-.github/actions/msan-dependency/action.yml  Build or restore an MSan library
 .github/dependabot.yml                Configuration for GitHub dependabot
 .github/lsan.supp                     LeakSanitizer suppression for setenv test
 .github/workflows                     GitHub Actions workflows (Directory)
@@ -70,14 +67,16 @@ ci/fil-c/flake.lock                   Pinned Filnix dependencies
 ci/fil-c/flake.nix                    Fil-C build environment for INN
 ci/install                            Script to set up the test environment
 ci/install-lint                       Install the tools needed for PR lint checks
-ci/msan-bdb                           Build Berkeley DB for the MemorySanitizer job
-ci/msan-canlock                       Build libcanlock for the MemorySanitizer job
-ci/msan-openssl                       Build OpenSSL for the MemorySanitizer job
-ci/msan-sasl                          Build Cyrus SASL for the MemorySanitizer job
-ci/msan-sasl.patch                    Initialize Cyrus SASL addrinfo padding
-ci/msan-services.c                    Annotate libc service lookups for MSan
-ci/msan-sqlite                        Build SQLite for the MemorySanitizer job
-ci/msan-zlib                          Build zlib for the MemorySanitizer job
+ci/msan                               MemorySanitizer support (Directory)
+ci/msan/action.yml                    Build or restore an instrumented library
+ci/msan/bdb                           Build Berkeley DB for MemorySanitizer
+ci/msan/canlock                       Build libcanlock for MemorySanitizer
+ci/msan/openssl                       Build OpenSSL for MemorySanitizer
+ci/msan/sasl                          Build Cyrus SASL for MemorySanitizer
+ci/msan/sasl.patch                    Initialize Cyrus SASL addrinfo padding
+ci/msan/services.c                    Annotate libc service lookups for MSan
+ci/msan/sqlite                        Build SQLite for MemorySanitizer
+ci/msan/zlib                          Build zlib for MemorySanitizer
 ci/portable                           Set up and run the platform-specific CI builds
 ci/reformat.py                        Reformat source files changed since a commit
 ci/test                               Script to run tests
