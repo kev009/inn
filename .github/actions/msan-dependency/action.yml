@@ -20,6 +20,13 @@ runs:
       env:
         LIBRARY: ${{ inputs.library }}
       run: '"ci/msan-$LIBRARY"'
+    - name: Check the archive for MemorySanitizer instrumentation
+      shell: bash
+      env:
+        LIBRARY: ${{ inputs.library }}
+      run: |
+        nm -u "$RUNNER_TEMP/msan-$LIBRARY"/lib/*.a \
+          | awk '$NF == "__msan_init" { found = 1 } END { exit !found }'
     - if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
