@@ -43,50 +43,8 @@ jobs:
             --without-sasl --with-sqlite3="$RUNNER_TEMP/msan-sqlite" --with-zlib="$RUNNER_TEMP/msan-zlib"
           make -j"$(nproc)"
           make -C tests -j"$(nproc)" build
-          nm storage/ovsqlite/ovsqlite-server | grep ' T sqlite3_open
-      - name: Run the test suite
-        env:
-          MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
-        run: make -j"$(nproc)" test
-      - name: Upload MemorySanitizer reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: clang-msan-reports
-          path: ${{ runner.temp }}/msan.*
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check for MemorySanitizer reports
-        if: ${{ !cancelled() }}
-        run: |
-          set -- "$RUNNER_TEMP"/msan.*
-          if [ -f "$1" ]; then
-            printf 'MemorySanitizer wrote %s reports:\n' "$#"
-            grep -h '^SUMMARY:' "$@" | sort | uniq -c | sort -nr
-            exit 1
-          fi
-          nm storage/ovsqlite/ovsqlite-server | grep ' T deflate
-      - name: Run the test suite
-        env:
-          MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
-        run: make -j"$(nproc)" test
-      - name: Upload MemorySanitizer reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: clang-msan-reports
-          path: ${{ runner.temp }}/msan.*
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check for MemorySanitizer reports
-        if: ${{ !cancelled() }}
-        run: |
-          set -- "$RUNNER_TEMP"/msan.*
-          if [ -f "$1" ]; then
-            printf 'MemorySanitizer wrote %s reports:\n' "$#"
-            grep -h '^SUMMARY:' "$@" | sort | uniq -c | sort -nr
-            exit 1
-          fi
+          nm storage/ovsqlite/ovsqlite-server | grep ' T sqlite3_open$'
+          nm storage/ovsqlite/ovsqlite-server | grep ' T deflate$'
       - name: Run the test suite
         env:
           MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
