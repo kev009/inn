@@ -67,6 +67,8 @@ ci/fil-c/flake.lock                   Pinned Filnix dependencies
 ci/fil-c/flake.nix                    Fil-C build environment for INN
 ci/install                            Script to set up the test environment
 ci/install-lint                       Install the tools needed for PR lint checks
+ci/msan-services.c                    Annotate libc service lookups for MSan
+ci/msan-sqlite                        Build SQLite for the MemorySanitizer job
 ci/portable                           Set up and run the platform-specific CI builds
 ci/reformat.py                        Reformat source files changed since a commit
 ci/test                               Script to run tests
