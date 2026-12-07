@@ -75,6 +75,7 @@ ci/msan-canlock                       Build libcanlock for the MemorySanitizer j
 ci/msan-openssl                       Build OpenSSL for the MemorySanitizer job
 ci/msan-services.c                    Annotate libc service lookups for MSan
 ci/msan-sqlite                        Build SQLite for the MemorySanitizer job
+ci/msan-tls.py                        Exercise TLS for the MemorySanitizer job
 ci/msan-zlib                          Build zlib for the MemorySanitizer job
 ci/portable                           Set up and run the platform-specific CI builds
 ci/reformat.py                        Reformat source files changed since a commit

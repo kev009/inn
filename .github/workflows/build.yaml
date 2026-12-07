@@ -131,6 +131,10 @@ jobs:
         env:
           MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
         run: make -j"$(nproc)" test
+      - name: Exercise a TLS handshake
+        env:
+          MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
+        run: python3 ci/msan-tls.py
       - name: Upload MemorySanitizer reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
