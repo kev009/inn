@@ -71,6 +71,8 @@ ci/fil-c/flake.nix                    Fil-C build environment for INN
 ci/install                            Script to set up the test environment
 ci/install-lint                       Install the tools needed for PR lint checks
 ci/msan-bdb                           Build Berkeley DB for the MemorySanitizer job
+ci/msan-canlock                       Build libcanlock for the MemorySanitizer job
+ci/msan-openssl                       Build OpenSSL for the MemorySanitizer job
 ci/msan-services.c                    Annotate libc service lookups for MSan
 ci/msan-sqlite                        Build SQLite for the MemorySanitizer job
 ci/msan-zlib                          Build zlib for the MemorySanitizer job
