@@ -43,6 +43,13 @@ putenv can retain its argument.  Author testing stays disabled because the
 xmalloc retry tests deliberately set an address-space limit smaller than
 AddressSanitizer's shadow mapping.
 
+The x86-64 Linux MemorySanitizer job starts with optional libraries disabled
+so that uninstrumented dependency code does not obscure INN findings.  It
+tracks the origin of uninitialized values and runs every test enabled by that
+configuration.  Reports from test subprocesses are collected separately and
+fail the job.  Optional features can be enabled as their dependencies are
+instrumented or shown to work reliably with MemorySanitizer.
+
 The Fil-C job builds on x86-64 Linux with Berkeley DB, Cyrus SASL, embedded
 Perl and Python, SQLite, OpenSSL, zlib, Kerberos, PAM, libxcrypt, and keyword
 generation. The flake in `ci/fil-c` pins the Filnix package set. On x86-64

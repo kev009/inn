@@ -64,6 +64,54 @@ jobs:
             exit 1
           fi
 
+  memory-sanitizer:
+    name: Clang MemorySanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      C_TAP_VERBOSE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install test dependencies
+        run: sudo ci/install
+      - name: Build with MemorySanitizer
+        env:
+          MSAN_OPTIONS: halt_on_error=0:exit_code=0
+        run: |
+          ./autogen
+          ./configure \
+            CC='clang -fsanitize=memory -fsanitize-memory-track-origins=2' \
+            CFLAGS='-O1 -g -fno-omit-frame-pointer -fno-optimize-sibling-calls' \
+            --disable-shared --enable-keywords \
+            --without-bdb --without-blocklist --without-canlock \
+            --without-krb5 --without-openssl --without-perl --without-python \
+            --without-sasl --without-sqlite3 --without-zlib
+          make -j"$(nproc)"
+          make -C tests -j"$(nproc)" build
+      - name: Run the test suite
+        env:
+          MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
+        run: make -j"$(nproc)" test
+      - name: Upload MemorySanitizer reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: clang-msan-reports
+          path: ${{ runner.temp }}/msan.*
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Check for MemorySanitizer reports
+        if: ${{ !cancelled() }}
+        run: |
+          set -- "$RUNNER_TEMP"/msan.*
+          if [ -f "$1" ]; then
+            printf 'MemorySanitizer wrote %s reports:\n' "$#"
+            grep '^SUMMARY:' "$@" | sort | uniq -c
+            exit 1
+          fi
+
   fil-c:
     name: Fil-C
     runs-on: ubuntu-latest
