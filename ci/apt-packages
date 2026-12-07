@@ -8,6 +8,7 @@ libcanlock-dev
 libdb5.3-dev
 libdbd-sqlite3-perl
 libgd-perl
+libio-socket-ssl-perl
 libkrb5-dev
 libmime-tools-perl
 libpam0g-dev
@@ -21,5 +22,6 @@ libtest-minimumversion-perl
 libtest-pod-perl
 perl
 python3-dev
+openssl
 sasl2-bin
 zlib1g-dev
