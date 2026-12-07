@@ -113,13 +113,18 @@ jobs:
         with:
           library: sasl
           compiler: ${{ steps.compiler.outputs.key }}
+      - name: Prepare libxcrypt
+        uses: ./ci/msan
+        with:
+          library: xcrypt
+          compiler: ${{ steps.compiler.outputs.key }}
       - name: Build with MemorySanitizer
         run: |
           ./autogen
           clang -fsanitize=memory -c ci/msan/services.c -o "$RUNNER_TEMP/services.o"
           ./configure \
             LDFLAGS="-pie -Wl,--wrap=getservbyname,--wrap=getservbyport $RUNNER_TEMP/services.o" \
-            LIBS="-L$RUNNER_TEMP/msan-bdb/lib -ldb" \
+            LIBS="-L$RUNNER_TEMP/msan-xcrypt/lib -lcrypt -L$RUNNER_TEMP/msan-bdb/lib -ldb" \
             --disable-hardening-flags ac_cv_func_strlcpy=no ac_cv_func_strlcat=no \
             --disable-shared --enable-keywords \
             --with-bdb="$RUNNER_TEMP/msan-bdb" --without-blocklist \
@@ -135,6 +140,7 @@ jobs:
           nm tests/lib/canlock.t | grep ' T cl_verify_multi$'
           nm nnrpd/nnrpd | grep ' T SSL_accept$'
           nm nnrpd/nnrpd | grep ' T sasl_server_init$'
+          nm authprogs/ckpasswd | grep ' T crypt$'
       - name: Run the test suite
         env:
           MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan

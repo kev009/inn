@@ -76,6 +76,7 @@ ci/msan/sasl                          Build Cyrus SASL for MemorySanitizer
 ci/msan/sasl.patch                    Initialize Cyrus SASL addrinfo padding
 ci/msan/services.c                    Annotate libc service lookups for MSan
 ci/msan/sqlite                        Build SQLite for MemorySanitizer
+ci/msan/xcrypt                        Build libxcrypt for MemorySanitizer
 ci/msan/zlib                          Build zlib for MemorySanitizer
 ci/portable                           Set up and run the platform-specific CI builds
 ci/reformat.py                        Reformat source files changed since a commit
