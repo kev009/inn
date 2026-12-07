@@ -43,6 +43,24 @@ putenv can retain its argument.  Author testing stays disabled because the
 xmalloc retry tests deliberately set an address-space limit smaller than
 AddressSanitizer's shadow mapping.
 
+The x86-64 Linux MemorySanitizer job builds INN, SQLite, zlib, and Berkeley
+DB with origin tracking and uses Ubuntu's system libc.  It links static
+archives into INN to exercise compressed SQLite and ovdb overview.  Berkeley
+DB is built with `--enable-umrw` so it initializes unused record fields and
+lock request timeouts that its instrumented code reads.  Each
+library has a separate cache keyed by its pinned source and build recipe,
+Clang and glibc versions, target architecture, and compiler flags.  On a
+cache hit the job restores the library and headers.  A change to one recipe
+rebuilds only that dependency.  Other optional libraries are disabled.
+
+This configuration uses PIE and disables fortification so calls such as
+gethostname reach the corresponding MemorySanitizer interceptors.  It builds
+INN's strlcpy and strlcat replacements with instrumentation.  The linker
+wrappers in `ci/msan-services.c` describe the fields glibc fills in for
+getservbyname and getservbyport.  All enabled tests run, and a report from
+any test process fails the job.  The log groups repeated summaries and the
+artifact retains the full reports.
+
 The Fil-C job builds on x86-64 Linux with Berkeley DB, Cyrus SASL, embedded
 Perl and Python, SQLite, OpenSSL, zlib, Kerberos, PAM, libxcrypt, and keyword
 generation. The flake in `ci/fil-c` pins the Filnix package set. On x86-64
