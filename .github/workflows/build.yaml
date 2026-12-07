@@ -108,18 +108,25 @@ jobs:
         with:
           library: openssl
           compiler: ${{ steps.compiler.outputs.key }}
+      - name: Prepare Cyrus SASL
+        uses: ./.github/actions/msan-dependency
+        with:
+          library: sasl
+          compiler: ${{ steps.compiler.outputs.key }}
       - name: Build with MemorySanitizer
         run: |
           ./autogen
           clang -fsanitize=memory -c ci/msan-services.c -o "$RUNNER_TEMP/services.o"
           ./configure \
             LDFLAGS="-pie -Wl,--wrap=getservbyname,--wrap=getservbyport $RUNNER_TEMP/services.o" \
+            LIBS="-L$RUNNER_TEMP/msan-bdb/lib -ldb" \
             --disable-hardening-flags ac_cv_func_strlcpy=no ac_cv_func_strlcat=no \
             --disable-shared --enable-keywords \
             --with-bdb="$RUNNER_TEMP/msan-bdb" --without-blocklist \
             --with-canlock="$RUNNER_TEMP/msan-canlock" --without-krb5 \
             --with-openssl="$RUNNER_TEMP/msan-openssl" --without-perl --without-python \
-            --without-sasl --with-sqlite3="$RUNNER_TEMP/msan-sqlite" --with-zlib="$RUNNER_TEMP/msan-zlib"
+            --with-sasl="$RUNNER_TEMP/msan-sasl" \
+            --with-sqlite3="$RUNNER_TEMP/msan-sqlite" --with-zlib="$RUNNER_TEMP/msan-zlib"
           make -j"$(nproc)"
           make -C tests -j"$(nproc)" build
           nm storage/ovsqlite/ovsqlite-server | grep ' T sqlite3_open$'
@@ -127,9 +134,11 @@ jobs:
           nm frontends/ovdb_init | grep ' T db_create$'
           nm tests/lib/canlock.t | grep ' T cl_verify_multi$'
           nm nnrpd/nnrpd | grep ' T SSL_accept$'
+          nm nnrpd/nnrpd | grep ' T sasl_server_init$'
       - name: Run the test suite
         env:
           MSAN_OPTIONS: halt_on_error=1:exit_code=86:log_path=${{ runner.temp }}/msan
+          SASLPASSWD2: ${{ runner.temp }}/msan-sasl/sbin/saslpasswd2
         run: make -j"$(nproc)" test
       - name: Upload MemorySanitizer reports
         if: ${{ !cancelled() }}
