@@ -35,23 +35,23 @@ AC_INIT([INN], [2.8.0], [inn-workers@lists.isc.org],
     [inn], [https://www.isc.org/othersoftware/])
 AC_PREREQ([2.69])
 AC_CONFIG_AUX_DIR([support])
+AC_CONFIG_MACRO_DIRS([m4])
 
-dnl A Git bootstrap with Automake supplies these macros in aclocal.m4.
-m4_ifdef([AM_INIT_AUTOMAKE], [
-    AM_INIT_AUTOMAKE([1.16 foreign subdir-objects no-dist])
-    AC_CONFIG_LIBOBJ_DIR([lib])
-])
-AC_ARG_ENABLE([automake],
-    [AS_HELP_STRING([--enable-automake], [build the Automake prototype])],
-    [], [enable_automake=no])
-AS_IF([test x"$enable_automake" = xyes], [
-    m4_ifdef([AM_INIT_AUTOMAKE], [
-        AS_IF([test "x`cd "$srcdir" && pwd -P`" = "x`pwd -P`"],
-            [AC_MSG_ERROR([use a separate build directory for --enable-automake])])
-        dnl The checked-in Makefile must never be a config.status output.
-        AC_CONFIG_FILES([GNUmakefile:Makefile.in])
-    ], [AC_MSG_ERROR([run ./autogen --automake in the source tree first])])
-])
+dnl Select GNU make for config.status's dependency bootstrap on the BSDs.
+AC_ARG_VAR([MAKE], [GNU make command])
+AC_CHECK_PROGS([MAKE], [gmake make], [make])
+AC_MSG_CHECKING([whether $MAKE supports GNU make grouped targets])
+cat > conftest.mk <<'EOF'
+all:
+	@test -n "$(filter grouped-target,$(.FEATURES))"
+EOF
+AS_IF([$MAKE -f conftest.mk >&AS_MESSAGE_LOG_FD 2>&1],
+    [AC_MSG_RESULT([yes])],
+    [AC_MSG_RESULT([no])
+     AC_MSG_ERROR([GNU make 4.3 or later is required; set MAKE=gmake if needed])])
+rm -f conftest.mk
+AM_INIT_AUTOMAKE([1.16 foreign subdir-objects no-dist no-define])
+AC_CONFIG_LIBOBJ_DIR([lib])
 
 dnl Mention dependencies at the beginning of the configure output so that
 dnl people do not waste too much time finding the right packages to install.
@@ -148,54 +148,6 @@ Runtime optionals (see Linux equivalents above for descriptions):
 ---
 Happy building!])
 
-dnl A regular bootstrap does not provide the Automake conditionals used in
-dnl some of the library checks below.
-m4_define_default([AM_CONDITIONAL], [:])
-
-dnl Lots of our macros are stored in separate files for ease of maintenance.
-m4_include([m4/aux-libs.m4])
-m4_include([m4/bdb.m4])
-m4_include([m4/blocklist.m4])
-m4_include([m4/canlock.m4])
-m4_include([m4/cc-c-o.m4])
-m4_include([m4/cc-flags.m4])
-m4_include([m4/clang.m4])
-m4_include([m4/compress.m4])
-m4_include([m4/inet-ntoa.m4])
-m4_include([m4/iov-max.m4])
-m4_include([m4/krb5-config.m4])
-m4_include([m4/krb5.m4])
-m4_include([m4/large-fpos.m4])
-m4_include([m4/lib-depends.m4])
-m4_include([m4/lib-helper.m4])
-m4_include([m4/lib-pathname.m4])
-m4_include([m4/libtool.m4])
-m4_include([m4/lt~obsolete.m4])
-m4_include([m4/ltoptions.m4])
-m4_include([m4/ltsugar.m4])
-m4_include([m4/ltversion.m4])
-m4_include([m4/mmap.m4])
-m4_include([m4/modes.m4])
-m4_include([m4/openssl.m4])
-m4_include([m4/pam-const.m4])
-m4_include([m4/paths.m4])
-m4_include([m4/perl.m4])
-m4_include([m4/pkg.m4])
-m4_include([m4/prog-ensure.m4])
-m4_include([m4/python.m4])
-m4_include([m4/sasl.m4])
-m4_include([m4/sendfd.m4])
-m4_include([m4/sendmail.m4])
-m4_include([m4/snprintf.m4])
-m4_include([m4/socket-unix.m4])
-m4_include([m4/socket.m4])
-m4_include([m4/sqlite3.m4])
-m4_include([m4/syslog.m4])
-m4_include([m4/systemd.m4])
-m4_include([m4/users.m4])
-m4_include([m4/vamacros.m4])
-m4_include([m4/zlib.m4])
-
 dnl By default, INN installs into its own independent tree.  Support for FHS
 dnl is not yet implemented; once it is, this will need to become conditional
 dnl on that support being disabled.
@@ -204,34 +156,15 @@ AC_PREFIX_DEFAULT([/usr/local/news])
 dnl Make sure $prefix is set so that we can use it internally.
 test x"$prefix" = xNONE && prefix="$ac_default_prefix"
 
-dnl A few tests need to happen before any of the libtool tests.  We
-dnl therefore lift them up to the top of the file.  (This is probably no
-dnl longer needed now that we're running LT_INIT unconditionally, but
-dnl we'll leave it alone until we switch to Automake.)
+dnl Enable system extensions and check the compiler before configuring Libtool.
 AC_PROG_CC
 AC_USE_SYSTEM_EXTENSIONS
 AC_SEARCH_LIBS([strerror], [cposix])
-INN_PROG_CC_C_O
 AC_CANONICAL_HOST
 
-dnl Configure libtool and set the variables that we used to use when we
-dnl supported builds without libtool.
+dnl Configure libtool for the INN libraries and the corresponding programs.
+AM_PROG_AR
 LT_INIT
-EXTLIB='la'
-EXTOBJ='lo'
-LIBTOOL='$(top)/libtool'
-LIBTOOLCC='$(top)/libtool --mode=compile'
-LIBTOOLINST='$(top)/libtool --mode=install'
-LIBTOOLLD='$(top)/libtool --mode=link'
-LIBTOOLLDDEPS='$(top)/libtool --mode=link --preserve-dup-deps'
-CCOUTPUT='-c -o $@ $<'
-AC_SUBST(EXTLIB)
-AC_SUBST(EXTOBJ)
-AC_SUBST(LIBTOOLCC)
-AC_SUBST(LIBTOOLINST)
-AC_SUBST(LIBTOOLLD)
-AC_SUBST(LIBTOOLLDDEPS)
-AC_SUBST(CCOUTPUT)
 
 dnl If PIC objects are not wanted (--with-pic=no), an error occurs during
 dnl the build of shared libraries.  Unfortunately, $pic_mode is set after
@@ -583,6 +516,7 @@ dnl If Kerberos is found, define KRB5_AUTH to auth_krb5 so as to build
 dnl that program.
 AS_IF([test x"$inn_use_KRB5" = xtrue], [KRB5_AUTH=auth_krb5])
 AC_SUBST([KRB5_AUTH])
+AM_CONDITIONAL([BUILD_AUTH_KRB5], [test x"$inn_use_KRB5" = xtrue])
 
 dnl If Berkeley DB is found, check whether the Berkeley DB library
 dnl has ndbm support.
@@ -978,7 +912,13 @@ LIBS=`AS_ECHO(["$LIBS"]) | sed 's/^  *//' | sed 's/   */ /g' | sed 's/  *$//'`
 
 dnl Configure our output files.  Try to keep this as limited as possible,
 dnl since it directly affects how long it takes configure to complete.
-AC_CONFIG_FILES([Makefile.global include/inn/paths.h])
+AC_CONFIG_FILES([Makefile Makefile.global include/inn/paths.h site/Makefile])
+dnl The subdirectory entry points forward goals to the single top-level graph.
+m4_foreach_w([inn_dir],
+    [authprogs backends contrib control doc doc/man doc/pod expire frontends
+     history include innd innfeed lib nnrpd perl samples scripts storage tests],
+    [AC_CONFIG_FILES(inn_dir[/Makefile:support/subdir.mk.in])])
+
 AC_CONFIG_FILES([scripts/innshellvars scripts/innshellvars.tcl])
 AC_CONFIG_FILES([perl/INN/Config.pm scripts/innshellvars.pl])
 AC_CONFIG_FILES([support/fixconfig], [chmod +x support/fixconfig])

@@ -106,19 +106,18 @@ On the BSDs, invoke it as `gmake`, including for bootstrap.
 - Register a new compiled test in the same five files as `innd/chan`.
   1. List the `tests/innd/chan-t.c` source in `MANIFEST`.
   2. Register `innd/chan` in `tests/TESTS` without the `.t` suffix.
-  3. In `tests/Makefile`, add `innd/chan.t` to `TESTS`, give it a build
-     rule, add `innd/chan-t.c` to `SOURCES`, and regenerate the dependency
-     block with `make depend`.
+  3. In `tests/tests.am`, register `tests/innd/chan.t` in `compiled_tests`
+     and declare its Automake sources and link dependencies.
   4. Ignore the built `/tests/innd/chan.t` in `.gitignore`.
   5. Exclude `tests/innd/chan.t` in `support/mkmanifest`.
 - Register hand-written test scripts in [tests/TESTS](tests/TESTS) with
   the same relative naming convention. Commit each `.t` script with its
   executable bit set so `runtests` can run it. Keep the scripts out of the
-  Makefile's `TESTS` and `EXTRA` lists because `make clean` deletes those
-  entries. Add any helpers that need building to `EXTRA`.
+  generated test lists because `make clean` deletes those entries. Add
+  compiled helpers to `compiled_tests`.
 - For a generated shell or Perl test, list the `.t.in` source in `MANIFEST`.
-  Add a rule for the generated `.t` in `tests/Makefile`, list the target in
-  `EXTRA`, and exclude it in both `.gitignore` and `support/mkmanifest`.
+  List the target in `test_scripts` in `tests/tests.am` and exclude it
+  in both `.gitignore` and `support/mkmanifest`.
 - Reproduce a bug before changing the code when practical, and exercise the
   affected test or command after the fix. For a new regression test, also
   check that it fails for the intended reason on the parent of the fix.
@@ -133,11 +132,9 @@ On the BSDs, invoke it as `gmake`, including for bootstrap.
   `ci/coverage` searches the test object's directory for that component.
   Verify the coverage report counts the lines the test exercises.
 - For build-rule changes, check both a clean parallel build and an
-  incremental rebuild. When include dependencies change, regenerate the
-  affected Makefile's dependency block with `make depend`. The scanner
-  invokes `gcc -MM` by name, so `gcc` must be on `PATH`. On current `main`
-  it stops at the first compiler error. Correct the error and rerun the
-  target. Review the diff for optional headers omitted by your configuration.
+  incremental rebuild. Build a named target from a clean tree to exercise
+  generated headers. After touching a header, check that make recompiles
+  every affected object, including copies compiled with test flags.
 - Run `make test` for the full suite. Linux [ci/test](ci/test) runs
   `make warnings` with `-Werror` in three builds. The first enables Perl
   and Python with available libraries, the second uses `--disable-shared`,

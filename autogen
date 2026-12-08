@@ -1,27 +1,13 @@
 #!/bin/sh
-# autogen -- Run the appropriate commands to bootstrap a Git checkout.
+# autogen -- Generate the configure script, build rules and helpers for Git.
 
 set -e
-case "$#:$1" in
-0:)
-    # A previous --automake bootstrap may have installed Automake macros.
-    rm -f aclocal.m4
-    ;;
-1:--automake)
-    for dir in storage history; do
-        (cd "$dir" && perl buildconfig.in --automake) >"$dir/methods.am.$$"
-        mv "$dir/methods.am.$$" "$dir/methods.am"
-    done
-    aclocal
-    ;;
-*)
-    echo "Usage: $0 [--automake]" >&2
-    exit 1
-    ;;
-esac
+for dir in storage history; do
+    (cd "$dir" && perl buildconfig.in --automake) >"$dir/methods.am.$$"
+    mv "$dir/methods.am.$$" "$dir/methods.am"
+done
+aclocal
 autoconf
 autoheader
-if test "$1" = --automake; then
-    automake --add-missing --copy
-fi
+automake --add-missing --copy
 rm -rf autom4te.cache

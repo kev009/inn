@@ -12,6 +12,27 @@
 /libtool
 /LIST.*
 /Makefile.global
+/Makefile
+/authprogs/Makefile
+/backends/Makefile
+/contrib/Makefile
+/control/Makefile
+/doc/Makefile
+/doc/man/Makefile
+/doc/pod/Makefile
+/expire/Makefile
+/frontends/Makefile
+/history/Makefile
+/include/Makefile
+/innd/Makefile
+/innfeed/Makefile
+/lib/Makefile
+/nnrpd/Makefile
+/perl/Makefile
+/samples/Makefile
+/scripts/Makefile
+/storage/Makefile
+/tests/Makefile
 /Makefile.in
 /NEWS
 /README
@@ -159,6 +180,7 @@
 /innfeed/innfeed
 /innfeed/innfeedp
 /innfeed/procbatch
+/innfeed/tst
 /lib/profiled
 /lib/sqlite-helper-gen
 /nnrpd/nnrpd
@@ -187,7 +209,7 @@
 /scripts/tally.control
 /scripts/writelog
 /site/*
-!/site/Makefile
+!/site/Makefile.in
 !/site/getsafe.sh
 /storage/Make.methods
 /storage/buildconfig
@@ -327,3 +349,11 @@
 *.la
 *.lo
 *.o
+
+# Automake build products
+.deps/
+.dirstamp
+/include/stamp-h1
+/support/ar-lib
+/.normal-build
+/profile/

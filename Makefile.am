@@ -1,4 +1,10 @@
-##  Nonrecursive build of the storage manager and its libraries.
+##  All paths are relative to the top-level build or source directory.
+##  Keep COPT as an alternative spelling for compiler flags on the command line.
+COPT = @CFLAGS@
+CFLAGS = $(COPT)
+WARNINGS = $(CC_WARNINGS)
+sql_inputs =
+
 
 include Makefile.libs
 include storage/methods.am
@@ -6,18 +12,18 @@ include history/methods.am
 
 AM_CPPFLAGS = -I$(builddir)/include -I$(srcdir)/include \
     -I$(builddir)/storage -I$(srcdir)/storage -I$(builddir)/history \
-    -I$(srcdir)/history -I$(builddir)/storage/ovsqlite \
-    -I$(builddir)/history/hissqlite -I$(srcdir)/tests \
+    -I$(srcdir)/history -I$(srcdir)/tests \
     $(SQLITE3_CPPFLAGS) $(BDB_CPPFLAGS) $(ZLIB_CPPFLAGS)
-# INN's hand-written makefiles set $(top) for their libtool commands.
-LIBTOOL = $(SHELL) $(top_builddir)/libtool
 
 # Both SQLite and Berkeley DB storage may use compression.
 storage_ldflags = $(BDB_LDFLAGS) $(SQLITE3_LDFLAGS) $(ZLIB_LDFLAGS)
 storage_libs = $(BDB_LIBS) $(SQLITE3_LIBS) $(ZLIB_LIBS)
 
 # Keep libtool's normal shared/static behavior in a build without installation.
-noinst_LTLIBRARIES = lib/libinn.la storage/libinnstorage.la history/libinnhist.la
+inn_library = lib/libinn.la
+storage_library = storage/libinnstorage.la
+history_library = history/libinnhist.la
+noinst_LTLIBRARIES = $(inn_library) $(storage_library) $(history_library)
 lib_libinn_la_LDFLAGS = -rpath $(libdir) -version-info $(libinn_version) \
     $(SQLITE3_LDFLAGS) $(ZLIB_LDFLAGS)
 lib_libinn_la_LIBADD = $(LTLIBOBJS) $(SQLITE3_LIBS) $(ZLIB_LIBS)
@@ -37,32 +43,18 @@ history_libinnhist_la_LDFLAGS = -rpath $(libdir) -version-info $(libinnhist_vers
 history_libinnhist_la_LIBADD = storage/libinnstorage.la lib/libinn.la $(storage_libs)
 
 # The storage and history APIs refer to one another when linked statically.
-inn_libraries = storage/libinnstorage.la history/libinnhist.la \
-    storage/libinnstorage.la lib/libinn.la $(storage_libs)
-noinst_PROGRAMS = frontends/sm
-frontends_sm_LDFLAGS = $(storage_ldflags)
-frontends_sm_LIBTOOLFLAGS = --preserve-dup-deps
-frontends_sm_SOURCES = frontends/sm.c
-frontends_sm_LDADD = $(inn_libraries)
+inn_libraries = $(storage_library) $(history_library) $(storage_library) \
+    $(inn_library) $(storage_libs)
+AM_LDFLAGS = $(storage_ldflags)
 
-check_PROGRAMS = tests/runtests tests/lib/bloom-hiswalk.t tests/lib/hissqlite.t
-tests_runtests_SOURCES = tests/runtests.c
-tests_lib_bloom_hiswalk_t_LDFLAGS = $(storage_ldflags)
-tests_lib_bloom_hiswalk_t_LIBTOOLFLAGS = --preserve-dup-deps
-tests_lib_bloom_hiswalk_t_SOURCES = tests/lib/bloom-hiswalk-t.c tests/tap/basic.c
-tests_lib_bloom_hiswalk_t_LDADD = $(inn_libraries)
-tests_lib_hissqlite_t_LDFLAGS = $(storage_ldflags)
-tests_lib_hissqlite_t_LIBTOOLFLAGS = --preserve-dup-deps
-tests_lib_hissqlite_t_SOURCES = tests/lib/hissqlite-t.c tests/tap/basic.c
-tests_lib_hissqlite_t_LDADD = $(inn_libraries)
+include support/programs.am
+include support/daemons.am
+noinst_PROGRAMS = $(control_programs) $(authprogs_programs) $(backends_programs) $(expire_programs) \
+    $(frontends_programs) $(storage_method_programs) $(history_method_programs) \
+    innd/innd innd/tinyleaf nnrpd/nnrpd innfeed/innfeed innfeed/imapfeed
+check_PROGRAMS =
+EXTRA_PROGRAMS = innfeed/tst $(frontends_optional) $(contrib_programs)
 
-check-local: $(check_PROGRAMS)
-	cd tests && ./runtests -s "$(abs_srcdir)/tests" -b "$(abs_builddir)/tests" \
-	    lib/bloom-hiswalk lib/hissqlite
-
-header_builddir = include
-header_srcdir = $(srcdir)/include
-header_support = $(srcdir)/support
 VERSION_EXTRA = $(shell $(SED) -n 's/^VERSION_EXTRA[[:space:]]*=[[:space:]]*//p' Makefile.global)
 include include/headers.mk
 
@@ -71,11 +63,14 @@ public_headers = include/inn/portable-getaddrinfo.h include/inn/portable-getname
     include/inn/portable-stdbool.h include/inn/system.h include/inn/version.h
 storage_tables = storage/methods.c storage/methods.h storage/ovmethods.c storage/ovmethods.h
 history_tables = history/hismethods.c history/hismethods.h
-sql_inputs = storage/ovsqlite/sql-read.sql history/hissqlite/hissqlite-init.sql \
-    history/hissqlite/hissqlite-main.sql history/hissqlite/hissqlite-read.sql
-BUILT_SOURCES = $(public_headers) $(storage_tables) $(history_tables) \
+parser_sources = innfeed/config_l.c innfeed/config_y.c innfeed/config_y.h
+distributed_sources = $(storage_tables) $(history_tables) $(parser_sources) \
     $(sql_inputs:.sql=.c) $(sql_inputs:.sql=.h)
-CLEANFILES = $(BUILT_SOURCES) storage/Make.methods history/Make.methods
+BUILT_SOURCES = $(public_headers) $(distributed_sources)
+CLEANFILES = $(public_headers) $(public_headers:%=%.tmp) lib/sqlite-helper-gen
+MAINTAINERCLEANFILES = $(distributed_sources)
+DISTCLEANFILES =
+
 
 # Automake includes these fragments when generating Makefile.in.
 storage_descriptors = $(wildcard $(srcdir)/storage/*/*method.config)
@@ -96,16 +91,46 @@ $(history_tables) &: $(srcdir)/history/buildconfig.in $(srcdir)/history/methods.
 	$(MKDIR_P) history
 	cd $(srcdir)/history && $(PERL) buildconfig.in "$(abs_builddir)/history"
 
-%.c %.h: %.sql $(srcdir)/lib/sqlite-helper-gen.in
-	$(MKDIR_P) $(dir $*)
-	$(PERL) $(srcdir)/lib/sqlite-helper-gen.in --output-dir "$(dir $*)" "$<"
+lib/sqlite-helper-gen: $(srcdir)/lib/sqlite-helper-gen.in support/fixscript
+	$(MKDIR_P) lib
+	$(SHELL) support/fixscript -i "$<" "$@"
 
-# Named targets must also work before the compiler has written depfiles.
-$(lib_libinn_la_OBJECTS) $(LTLIBOBJS) $(storage_libinnstorage_la_OBJECTS) \
-$(history_libinnhist_la_OBJECTS) $(frontends_sm_OBJECTS) \
-$(tests_lib_bloom_hiswalk_t_OBJECTS) $(tests_lib_hissqlite_t_OBJECTS): | $(public_headers)
+%.c %.h: %.sql lib/sqlite-helper-gen
+	$(MKDIR_P) $(dir $*)
+	$(PERL) lib/sqlite-helper-gen --output-dir "$(dir $*)" "$<"
+
+# Named targets need generated headers before there are compiler depfiles.
+$(LTLIBOBJS) lib/perl.o lib/canlock.o: | $(public_headers)
 $(storage_libinnstorage_la_OBJECTS): | $(storage_tables)
 $(history_libinnhist_la_OBJECTS): | $(history_tables)
-storage/ovsqlite/ovsqlite.lo: storage/ovsqlite/sql-read.h
-history/hissqlite/hissqlite.lo: history/hissqlite/hissqlite-init.h \
-    history/hissqlite/hissqlite-main.h history/hissqlite/hissqlite-read.h
+$(storage_buffindexed_buffindexed_d_OBJECTS): | $(storage_tables)
+
+.PHONY: production bootstrap warnings optional depend profiled
+production: $(noinst_PROGRAMS) $(noinst_LTLIBRARIES)
+bootstrap: $(distributed_sources)
+warnings: override CFLAGS += $(WARNINGS)
+warnings: all
+optional: $(frontends_optional)
+
+# Dependency tracking is integrated into each compiler invocation.
+depend: all
+
+include support/profile.am
+include tests/tests.am
+include support/workflows.am
+
+# Automake names an object list for each program. Include normal, optional
+# and test programs so a direct target also builds its headers from scratch.
+program_key = $(subst .,_,$(subst -,_,$(subst /,_,$(1))))
+program_objects = $(foreach target,$(noinst_PROGRAMS) $(EXTRA_PROGRAMS) \
+    $(check_PROGRAMS),$($(call program_key,$(target))_OBJECTS))
+$(program_objects): | $(public_headers)
+# Preserve the storage/history archive order when linking static programs.
+$(noinst_PROGRAMS) $(EXTRA_PROGRAMS) $(check_PROGRAMS): private AM_LIBTOOLFLAGS = --preserve-dup-deps
+library_objects = $(foreach target,$(noinst_LTLIBRARIES) $(check_LIBRARIES) \
+    $(EXTRA_LIBRARIES),$($(call program_key,$(target))_OBJECTS))
+$(library_objects): | $(public_headers)
+storage/ovsqlite/%.o storage/ovsqlite/%.lo: private AM_CPPFLAGS += -I$(builddir)/storage/ovsqlite
+history/hissqlite/%.o history/hissqlite/%.lo: private AM_CPPFLAGS += -I$(builddir)/history/hissqlite
+
+include support/compat.am

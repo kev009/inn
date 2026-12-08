@@ -1,5 +1,8 @@
 include ../Makefile.global
+srcdir = @srcdir@
 top = ..
+VPATH = $(srcdir)
+INSTALL = $(SHELL) $(srcdir)/../support/install-sh -p
 
 ##  If you want to do ctlinnd pause/reload/go, uncomment these lines.
 #PAUSE		= pause
@@ -212,7 +215,8 @@ bootstrap:
 clean:
 	rm -f profiled
 	@-for I in $(ALL) ; do \
-	    cmp -s $$I ../samples/$$I && echo rm -f $$I && rm -f $$I ; \
+	    sample=../samples/$$I; test -f "$$sample" || sample=$(srcdir)/../samples/$$I; \
+	    cmp -s $$I "$$sample" && echo rm -f $$I && rm -f $$I ; \
 	done
 
 clobber distclean maintclean:
@@ -291,7 +295,7 @@ replace:
 	$(MAKE) COPY=cp all
 
 ##  Get files from the samples directory.
-COPY	= $(SHELL) ./getsafe.sh
+COPY	= $(SHELL) $(srcdir)/getsafe.sh
 actsync.cfg:	../samples/actsync.cfg		; $(COPY) $? $@
 actsync.ign:	../samples/actsync.ign		; $(COPY) $? $@
 control.ctl:	../samples/control.ctl		; $(COPY) $? $@

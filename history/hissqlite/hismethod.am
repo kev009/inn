@@ -1,0 +1,6 @@
+history_hissqlite_hissqlite_convert_SOURCES = history/hissqlite/hissqlite-convert.c
+history_hissqlite_hissqlite_convert_LDADD = $(inn_libraries)
+sql_inputs += history/hissqlite/hissqlite-init.sql \
+    history/hissqlite/hissqlite-main.sql history/hissqlite/hissqlite-read.sql
+history/hissqlite/hissqlite.lo: history/hissqlite/hissqlite-init.h \
+    history/hissqlite/hissqlite-main.h history/hissqlite/hissqlite-read.h

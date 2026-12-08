@@ -132,12 +132,9 @@ fetched from the release tarball.
 
 =item *
 
-The INN Makefiles use the syntax C<include FILE>, rather than the syntax
-expected by some BSDish systems of C<.include E<lt>FILEE<gt>>.  If your
-system expects the latter syntax, the recommended solution is to install
-GNU B<make> from L<https://ftp.gnu.org/gnu/make/>.  You may have GNU B<make>
-already installed as B<gmake>, in which case using B<gmake> rather than
-B<make> to build INN should be sufficient.
+Building INN requires GNU B<make> 4.3 or later.  On systems where it
+is installed as B<gmake>, export C<MAKE=gmake> before configuring and
+use B<gmake> for the build, tests and installation.
 
 =item *
 
@@ -231,9 +228,10 @@ You can also clone the INN Git repository at
 L<https://github.com/InterNetNews/inn>.  The C<main> branch is the current
 development branch, and the branch named after the latest major release
 (for instance C<2.7>) is the stable branch.  A Git checkout needs
-S<Autoconf 2.69> or later.  Run C<./autogen> before C<configure>, as
-explained in F<HACKING>.  (Note that the downloading, configuring, and
-compiling steps can be done while logged in as any user.)
+S<Autoconf 2.69> or later and S<Automake 1.16> or later.  Run
+C<./autogen> before C<configure>, as explained in F<HACKING>.  (Note
+that the downloading, configuring, and compiling steps can be done while
+logged in as any user.)
 
 The distribution is in gzip compressed tar archive format.  To extract it,
 execute:

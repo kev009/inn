@@ -176,6 +176,7 @@ jobs:
           nm frontends/ovdb_init | grep ' T db_create$'
           nm tests/lib/canlock.t | grep ' T cl_verify_multi$'
           nm authprogs/auth_krb5 | grep ' T krb5_init_context$'
+          nm authprogs/auth_krb5 | grep ' T strlcpy$'
           nm nnrpd/nnrpd | grep ' T SSL_accept$'
           nm nnrpd/nnrpd | grep ' T sasl_server_init$'
           nm authprogs/ckpasswd | grep ' T crypt$'
@@ -348,15 +349,15 @@ jobs:
         if: matrix.kerberos_tests
         run: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y krb5-admin-server krb5-kdc
       - name: Build and test
-        env:
-          CHECK_DEPENDS: ${{ matrix.check == 'build' }}
-        run: ci/test "${{ matrix.configuration }}"
+        run: |
+          ci/test "${{ matrix.configuration }}"
+          git diff --exit-code
       - name: Test dropping root privileges
         if: matrix.check == 'build'
         run: sudo tests/runtests -o lib/newsuser
 
   automake:
-    name: Automake prototype
+    name: Out-of-tree build and install
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -366,17 +367,27 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y automake bison flex libsqlite3-dev libtool
-      - name: Build the storage manager and run its library tests
+      - name: Check a partial build, the full suite, and a staged installation
         run: |
-          ./autogen --automake
+          ./autogen
           mkdir "$RUNNER_TEMP/inn-build"
           cd "$RUNNER_TEMP/inn-build"
-          "$GITHUB_WORKSPACE/configure" --enable-automake --with-sqlite3 \
+          "$GITHUB_WORKSPACE/configure" --with-sqlite3 \
             --with-sendmail=/usr/sbin/sendmail
           make -j"$(nproc)" frontends/sm
           # Each generator must replace a missing header on an incremental build.
           rm storage/methods.h history/hissqlite/hissqlite-read.h
           make -j"$(nproc)" check
+          header="$GITHUB_WORKSPACE/storage/buffindexed/shmem.h"
+          touch "$header"
+          make -j"$(nproc)" frontends/sm storage/buffindexed/buffindexed_d
+          test storage/buffindexed/buffindexed.lo -nt "$header"
+          test storage/buffindexed/buffindexed_d -nt "$header"
+          make install DESTDIR="$RUNNER_TEMP/stage" OWNER= ROWNER=
+          test -x "$RUNNER_TEMP/stage/usr/local/news/bin/nnrpd"
+          grep -E '^\.TH "?libinn"? "?3"? ' doc/man/libinn.3
+          make release
+          git -C "$GITHUB_WORKSPACE" diff --exit-code
 
   macos:
     name: macOS

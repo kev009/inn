@@ -1,0 +1,8 @@
+storage_ovsqlite_ovsqlite_server_SOURCES = storage/ovsqlite/ovsqlite-server.c \
+    storage/ovsqlite/sql-main.c storage/ovsqlite/sql-init.c
+storage_ovsqlite_ovsqlite_server_LDADD = $(inn_libraries)
+storage/ovsqlite/ovsqlite-server.o: storage/ovsqlite/sql-init.h \
+    storage/ovsqlite/sql-main.h
+sql_inputs += storage/ovsqlite/sql-read.sql storage/ovsqlite/sql-main.sql \
+    storage/ovsqlite/sql-init.sql
+storage/ovsqlite/ovsqlite.lo: storage/ovsqlite/sql-read.h

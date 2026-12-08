@@ -120,9 +120,7 @@ execution counts and individual branch outcomes, download and extract the
 `gcc-coverage` artifact, then open the component's HTML report (for example,
 `history.html`).
 
-The x86-64 Linux build regenerates the Makefile dependencies with Perl,
-Python, and the available optional libraries enabled. It reports changes
-in prerequisites and checks built `.o` and `.lo` targets in each directory
-with generated dependencies. This includes programs and tests compiled with
-special flags. The check skips libtool's private `.libs` directories. Use
-`CHECK_DEPENDS=true ci/test` to run the same check in a disposable checkout.
+The out-of-tree Linux job builds a single executable from a clean tree,
+removes generated headers, and runs the full suite. It also changes an
+included header, checks that the corresponding object was rebuilt,
+stages an installation, and creates a release archive.

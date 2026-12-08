@@ -1,0 +1,17 @@
+# Compatibility entry point for work from an individual build directory.
+# Forward all requested goals together so one make owns the dependency graph.
+top_builddir = @top_builddir@
+area = $(patsubst $(abspath $(top_builddir))/%,%,$(CURDIR))
+prefix = $(subst /,-,$(area))
+goals = $(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)
+area_goals = all build install install-root update bootstrap programs library \
+    clean clobber distclean maintclean install-man1 install-man3 install-man3pm install-man5 install-man8 \
+    optional benchmarks benchmark-history test tests check warnings profiled
+global_goals = realclean depend
+forward = $(if $(filter $(1),$(global_goals)),$(1),\
+    $(if $(filter $(1),$(area_goals)),$(prefix)-$(1),$(area)/$(1)))
+
+.PHONY: $(goals) forward-goals
+$(goals): forward-goals ;
+forward-goals:
+	+$(MAKE) -C "$(top_builddir)" $(foreach goal,$(goals),$(call forward,$(goal)))
