@@ -355,6 +355,29 @@ jobs:
         if: matrix.check == 'build'
         run: sudo tests/runtests -o lib/newsuser
 
+  automake:
+    name: Automake prototype
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y automake bison flex libsqlite3-dev libtool
+      - name: Build the storage manager and run its library tests
+        run: |
+          ./autogen --automake
+          mkdir "$RUNNER_TEMP/inn-build"
+          cd "$RUNNER_TEMP/inn-build"
+          "$GITHUB_WORKSPACE/configure" --enable-automake --with-sqlite3 \
+            --with-sendmail=/usr/sbin/sendmail
+          make -j"$(nproc)" frontends/sm
+          # Each generator must replace a missing header on an incremental build.
+          rm storage/methods.h history/hissqlite/hissqlite-read.h
+          make -j"$(nproc)" check
+
   macos:
     name: macOS
     runs-on: macos-latest
