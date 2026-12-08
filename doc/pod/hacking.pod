@@ -273,6 +273,40 @@ fixtures under F<tests/data>.
 
 =head1 Makefiles
 
+=head2 Automake prototype
+
+A Git checkout can also build B<sm> and its three libraries with a single
+Automake-generated makefile.  To try it, start in an unconfigured source
+tree with Automake 1.16 or later and GNU make 4.3 or later:
+
+    ./autogen --automake
+    mkdir ../inn-build
+    cd ../inn-build
+    ../inn/configure --enable-automake
+    make -j8 check
+
+These commands assume the source directory is named F<inn>.  On the BSDs,
+export C<MAKE=gmake> before running F<configure> and use C<gmake> for the
+build.  Use the usual F<configure> options such as C<--disable-shared> or
+C<--with-sqlite3> to select library features.  C<make all> builds
+F<frontends/sm>.  C<make check> also builds and runs the existing hisv6
+Bloom filter and hissqlite tests.  The latter skips when built without
+SQLite.
+
+The two B<buildconfig> generators emit Automake source lists from the
+C<sources> entries in the storage, overview and history method
+descriptors.  They also generate the usual C registration tables in the
+build directory.  After adding or removing a method directory, rerun
+C<./autogen --automake> in the source tree and rebuild.  New methods with
+generated sources also need their generation rules in F<Makefile.am>.
+
+Use the regular build for the full test suite, other programs (including
+method-specific utilities), installation and distributions.  To return to
+the regular bootstrap in the same source checkout, run C<./autogen> and
+follow F<BOOTSTRAP>.
+
+=head2 Regular build
+
 All INN Makefiles include F<Makefile.global> at the top level, and only
 that makefile is a F<configure> substitution target.  This has the
 disadvantage that F<configure>'s normal support for building in a tree
@@ -791,15 +825,15 @@ Update F<SECURITY.md> if needed.
 =item *
 
 Double-check for the final release that the library version information
-in F<history/Makefile>, F<lib/Makefile>, and F<storage/Makefile>
-has been updated since the previous release.  Follow the rules given at
+in F<Makefile.libs> has been updated since the previous release.  Follow
+the rules given at
 L<https://www.gnu.org/software/libtool/manual/html_node/Updating-version-info.html>.
 The commit message usually contains a brief description of API changes, if
 any, just for the record.  Avoid bumping SONAME in minor releases (ideally,
 changes in any interfaces should be delayed until the next major release, and
 the bump clearly mentioned in the release notes).  Note that increasing the
-first number in LTVERSION does not necessarily mean that SONAME has bumped;
-check the name of the generated libraries to be sure.
+first number in a Libtool version does not necessarily mean that SONAME has
+bumped.  Check the name of the generated libraries to be sure.
 
 =back
 

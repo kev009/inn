@@ -12,10 +12,12 @@
 /libtool
 /LIST.*
 /Makefile.global
+/Makefile.in
 /NEWS
 /README
 /README.*
 /snapshot.log
+/aclocal.m4
 /authprogs/auth_krb5
 /authprogs/ckpasswd
 /authprogs/domain
@@ -135,6 +137,7 @@
 /history/hissqlite/hissqlite-read.c
 /history/hissqlite/hissqlite-read.h
 /history/hissqlite/hissqlite-util
+/history/methods.am
 /history/profiled
 /include/config.h
 /include/config.h.in
@@ -188,6 +191,7 @@
 !/site/getsafe.sh
 /storage/Make.methods
 /storage/buildconfig
+/storage/methods.am
 /storage/methods.c
 /storage/methods.h
 /storage/ovmethods.c
@@ -202,8 +206,11 @@
 /storage/ovsqlite/sql-read.c
 /storage/ovsqlite/sql-read.h
 /storage/tradindexed/tdx-util
+/support/compile
+/support/depcomp
 /support/fixconfig
 /support/fixscript
+/support/missing
 /tests/runtests
 /tests/authprogs/ident-response.t
 /tests/authprogs/ident-test

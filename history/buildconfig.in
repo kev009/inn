@@ -182,6 +182,19 @@ for my $dir (@dirs) {
         parse_config($dir, 'hismethod.config', \%history);
     }
 }
+# Automake must know each source name when it generates Makefile.in.
+if (@ARGV && $ARGV[0] eq '--automake') {
+    print makefile_var(
+        'history_method_sources',
+        map { "history/$_" } @{ $history{sources} },
+    );
+    exit;
+}
+# In a separate build directory the method descriptors stay in the source
+# tree, while the generated registration tables belong in the build tree.
+if (@ARGV) {
+    chdir $ARGV[0] or die "Can't chdir to $ARGV[0]: $!\n";
+}
 write_history(\%history);
 @dirs = sort values %{ $history{method} };
 my @sources = sort @{ $history{sources} };

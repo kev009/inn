@@ -265,6 +265,19 @@ for my $dir (@dirs) {
         parse_config($dir, 'ovmethod.config', \%overview, \%makefile);
     }
 }
+# Automake must know each source name when it generates Makefile.in.
+if (@ARGV && $ARGV[0] eq '--automake') {
+    print makefile_var(
+        'storage_method_sources',
+        map { "storage/$_" } @{ $makefile{filelists}[$filelistix{sources}] },
+    );
+    exit;
+}
+# In a separate build directory the method descriptors stay in the source
+# tree, while the generated registration tables belong in the build tree.
+if (@ARGV) {
+    chdir $ARGV[0] or die "Can't chdir to $ARGV[0]: $!\n";
+}
 write_storage(\%storage);
 write_overview(\%overview);
 write_makefile(\%makefile);

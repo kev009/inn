@@ -36,6 +36,23 @@ AC_INIT([INN], [2.8.0], [inn-workers@lists.isc.org],
 AC_PREREQ([2.69])
 AC_CONFIG_AUX_DIR([support])
 
+dnl A Git bootstrap with Automake supplies these macros in aclocal.m4.
+m4_ifdef([AM_INIT_AUTOMAKE], [
+    AM_INIT_AUTOMAKE([1.16 foreign subdir-objects no-dist])
+    AC_CONFIG_LIBOBJ_DIR([lib])
+])
+AC_ARG_ENABLE([automake],
+    [AS_HELP_STRING([--enable-automake], [build the Automake prototype])],
+    [], [enable_automake=no])
+AS_IF([test x"$enable_automake" = xyes], [
+    m4_ifdef([AM_INIT_AUTOMAKE], [
+        AS_IF([test "x`cd "$srcdir" && pwd -P`" = "x`pwd -P`"],
+            [AC_MSG_ERROR([use a separate build directory for --enable-automake])])
+        dnl The checked-in Makefile must never be a config.status output.
+        AC_CONFIG_FILES([GNUmakefile:Makefile.in])
+    ], [AC_MSG_ERROR([run ./autogen --automake in the source tree first])])
+])
+
 dnl Mention dependencies at the beginning of the configure output so that
 dnl people do not waste too much time finding the right packages to install.
 AC_MSG_NOTICE([Building INN requires the following dependencies to be met,
@@ -131,8 +148,8 @@ Runtime optionals (see Linux equivalents above for descriptions):
 ---
 Happy building!])
 
-dnl Ignore Automake conditionals (called in a few m4 macros) as INN does not
-dnl uses Automake yet.
+dnl A regular bootstrap does not provide the Automake conditionals used in
+dnl some of the library checks below.
 m4_define_default([AM_CONDITIONAL], [:])
 
 dnl Lots of our macros are stored in separate files for ease of maintenance.

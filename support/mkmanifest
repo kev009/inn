@@ -80,7 +80,9 @@ AGENTS.md
 BOOTSTRAP
 LIST.*
 Makefile.global
+Makefile.in
 README.*
+aclocal.m4
 autom4te.cache
 config.cache
 config.log
@@ -187,6 +189,7 @@ frontends/sys2nf
 history/buildconfig
 history/hissqlite/hissqlite-convert
 history/hissqlite/hissqlite-util
+history/methods.am
 history/profiled
 include/config.h
 include/inn/paths.h
@@ -285,11 +288,15 @@ site/subscriptions
 site/update
 storage/buffindexed/buffindexed_d
 storage/buildconfig
+storage/methods.am
 storage/ovsqlite/ovsqlite-server
 storage/ovsqlite/ovsqlite-util
 storage/tradindexed/tdx-util
+support/compile
+support/depcomp
 support/fixconfig
 support/fixscript
+support/missing
 tests/runtests
 tests/authprogs/ident-response.t
 tests/authprogs/ident-test

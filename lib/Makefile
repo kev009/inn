@@ -1,30 +1,14 @@
 include ../Makefile.global
 
-# This version number should be increased with every change to the library
-# source following the rules laid out in the libtool manual.  This will also
-# force the file name of the shared library to change so that one can
-# recover from make update.  We can't use .OLD extensions for the shared
-# library since ldconfig will think .OLD sorts after the regular library and
-# will point the binaries at the old library.
-LTVERSION     = 10:0:1
+include ../Makefile.libs
+
+LTVERSION     = $(libinn_version)
 
 top	= ..
 CFLAGS  = $(GCFLAGS)
 
 # The base library files that are always compiled and included.
-SOURCES       = argparse.c artnumber.c bloom.c buffer.c cleanfrom.c        \
-	        clientactive.c clientlib.c                                 \
-	        commands.c concat.c conffile.c confparse.c                 \
-	      	date.c dbz.c defdist.c dispatch.c fdflag.c fdlimit.c	   \
-	      	getfqdn.c getmodaddr.c hash.c hashtab.c headers.c hex.c	   \
-		innconf.c inndcomm.c list.c localopen.c lockfile.c         \
-	      	makedir.c md5.c messageid.c messages.c mmap.c network.c	   \
-	        network-innbind.c newsuser.c nntp.c qio.c                  \
-		radix32.c readin.c					   \
-		remopen.c reservedfd.c resource.c secrets.c sendarticle.c  \
-	        sendpass.c sequence.c					   \
-		sqlite-helper.c timer.c tst.c uwildmat.c vector.c wire.c   \
-		xfopena.c xmalloc.c xsignal.c xwrite.c
+SOURCES       = $(libinn_sources:lib/%=%)
 
 # Sources for additional functions only built to replace missing system ones.
 EXTRA_SOURCES = asprintf.c daemon.c fseeko.c ftello.c getaddrinfo.c        \
