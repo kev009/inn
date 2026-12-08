@@ -120,7 +120,8 @@ execution counts and individual branch outcomes, download and extract the
 `gcc-coverage` artifact, then open the component's HTML report (for example,
 `history.html`).
 
-The out-of-tree Linux job builds a single executable from a clean tree,
-removes generated headers, and runs the full suite. It also changes an
-included header, checks that the corresponding object was rebuilt,
-stages an installation, and creates a release archive.
+The out-of-tree Linux jobs exercise GNU make and bmake. Each builds one
+executable from a clean tree, removes generated headers, and runs the full
+suite. They check that changing an included header rebuilds the associated
+objects, stage an installation, and create a release archive. FreeBSD and
+NetBSD run the suite with their native make.

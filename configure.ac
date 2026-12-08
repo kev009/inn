@@ -37,26 +37,29 @@ AC_PREREQ([2.69])
 AC_CONFIG_AUX_DIR([support])
 AC_CONFIG_MACRO_DIRS([m4])
 
-dnl Select GNU make for config.status's dependency bootstrap on the BSDs.
-AC_ARG_VAR([MAKE], [GNU make command])
-AC_CHECK_PROGS([MAKE], [gmake make], [make])
-AC_MSG_CHECKING([whether $MAKE supports GNU make grouped targets])
-cat > conftest.mk <<'EOF'
-all:
-	@test -n "$(filter grouped-target,$(.FEATURES))"
-EOF
-AS_IF([$MAKE -f conftest.mk >&AS_MESSAGE_LOG_FD 2>&1],
-    [AC_MSG_RESULT([yes])],
-    [AC_MSG_RESULT([no])
-     AC_MSG_ERROR([GNU make 4.3 or later is required; set MAKE=gmake if needed])])
+dnl Honor MAKE for dependency tracking and for recursive builds.
+AC_ARG_VAR([MAKE], [GNU make or bmake command])
+AC_MSG_CHECKING([for a make that reports command-line goals])
+echo 'probe: ; @test "$(MAKECMDGOALS)$(.TARGETS)" = probe' > conftest.mk
+for inn_make in "${MAKE:-make}" gmake bmake; do
+    AS_IF([$inn_make -f conftest.mk probe >&AS_MESSAGE_LOG_FD 2>&1],
+          [MAKE=$inn_make; break])
+    AS_IF([test -n "$MAKE"],
+          [AC_MSG_ERROR([$MAKE does not support command-line goals])])
+done
+AS_IF([test -z "$MAKE"], [AC_MSG_ERROR([cannot find GNU make or bmake])])
+AC_MSG_RESULT([$MAKE])
+echo 'probe: ; @test "$(.TARGETS)" = probe' > conftest.mk
+AM_CONDITIONAL([BMAKE], [$MAKE -f conftest.mk probe >&AS_MESSAGE_LOG_FD 2>&1])
 rm -f conftest.mk
 AM_INIT_AUTOMAKE([1.16 foreign subdir-objects no-dist no-define])
 AC_CONFIG_LIBOBJ_DIR([lib])
+AM_CONDITIONAL([SEPARATE_BUILD], [test "$srcdir" != .])
 
 dnl Mention dependencies at the beginning of the configure output so that
 dnl people do not waste too much time finding the right packages to install.
 AC_MSG_NOTICE([Building INN requires the following dependencies to be met,
-besides a working compiler, a POSIX-compliant shell and GNU make, as well as
+besides a working compiler, a POSIX-compliant shell and GNU make or bmake, as well as
 Autoconf if you're bootstrapping the source code.
 POSIX-compliant tools like tail, head or sed are required by some checks
 during configure.  Please ensure they are present in the default PATH (for
@@ -119,7 +122,6 @@ FreeBSD packages come with development headers by default and dependencies not
 listed are satisfied by the base FreeBSD system.
 ---
 Mandatory FreeBSD packages:
-- gmake (INN needs to be built using gmake instead of make)
 - autoconf (generate a configuration script)
 - libtool (for library creation)
 - perl5
@@ -912,7 +914,7 @@ LIBS=`AS_ECHO(["$LIBS"]) | sed 's/^  *//' | sed 's/   */ /g' | sed 's/  *$//'`
 
 dnl Configure our output files.  Try to keep this as limited as possible,
 dnl since it directly affects how long it takes configure to complete.
-AC_CONFIG_FILES([Makefile Makefile.global include/inn/paths.h site/Makefile])
+AC_CONFIG_FILES([Makefile Makefile.global include/inn/paths.h site/Makefile support/flags.mk])
 dnl The subdirectory entry points forward goals to the single top-level graph.
 m4_foreach_w([inn_dir],
     [authprogs backends contrib control doc doc/man doc/pod expire frontends

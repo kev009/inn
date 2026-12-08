@@ -42,7 +42,6 @@ EXTRA_PROGRAMS += tests/lib/history-bench
 
 test_cppflags = -I$(srcdir)/tests $(CANLOCK_CPPFLAGS) $(DBM_CPPFLAGS) \
     $(OPENSSL_CPPFLAGS) $(SASL_CPPFLAGS) $(KRB5_CPPFLAGS)
-tests/%.o: private CPPFLAGS += $(test_cppflags)
 
 check_LIBRARIES = tests/tap/libtap.a tests/lib/libportable-test.a \
     tests/innd/libchan-test.a tests/innd/libxbatch-test.a tests/storage/libarchive-test.a
@@ -121,7 +120,7 @@ tests_innd_artparse_t_LDADD = $(innd_objects) tests/tap/libtap.a \
 tests_innd_chan_t_SOURCES = tests/innd/chan-t.c tests/innd/fakeinnd.c
 tests_innd_chan_t_LDFLAGS = $(innd_ldflags)
 tests_innd_chan_t_LIBTOOLFLAGS = --preserve-dup-deps
-tests_innd_chan_t_LDADD = $(filter-out innd/chan.o,$(innd_objects)) \
+tests_innd_chan_t_LDADD = $(innd_common_objects) innd/nc.o \
     tests/innd/libchan-test.a tests/tap/libtap.a $(innd_libs)
 
 tests_innd_discard_t_SOURCES = tests/innd/discard-t.c tests/innd/fakeinnd.c
@@ -165,7 +164,7 @@ tests_innd_takethis_fail_t_LDADD = $(innd_objects) tests/tap/libtap.a $(innd_lib
 tests_innd_xbatch_t_SOURCES = tests/innd/xbatch-t.c tests/innd/fakeinnd.c
 tests_innd_xbatch_t_LDFLAGS = $(innd_ldflags)
 tests_innd_xbatch_t_LIBTOOLFLAGS = --preserve-dup-deps
-tests_innd_xbatch_t_LDADD = $(filter-out innd/nc.o,$(innd_objects)) \
+tests_innd_xbatch_t_LDADD = $(innd_common_objects) innd/chan.o \
     tests/innd/libxbatch-test.a tests/tap/libtap.a $(innd_libs)
 
 tests_innfeed_article_t_SOURCES = tests/innfeed/article-t.c
@@ -366,6 +365,7 @@ tests_lib_xwrite_t_CPPFLAGS = $(AM_CPPFLAGS) $(test_cppflags) -DTESTING
 tests_lib_xwrite_t_LDADD = $(test_libs)
 
 tests_nnrpd_auth_ext_t_SOURCES = tests/nnrpd/auth-ext-t.c
+tests_nnrpd_auth_ext_t_CPPFLAGS = $(AM_CPPFLAGS) $(nnrpd_cppflags)
 tests_nnrpd_auth_ext_t_LDADD = nnrpd/auth-ext.o $(test_libs)
 
 tests_nnrpd_path_host_t_SOURCES = tests/nnrpd/path-host-t.c
@@ -373,6 +373,7 @@ tests_nnrpd_path_host_t_CPPFLAGS = $(AM_CPPFLAGS) $(nnrpd_cppflags)
 tests_nnrpd_path_host_t_LDADD = nnrpd/virtual-path.o $(test_libs)
 
 tests_nnrpd_tlscompress_t_SOURCES = tests/nnrpd/tlscompress-t.c
+tests_nnrpd_tlscompress_t_CPPFLAGS = $(AM_CPPFLAGS) $(nnrpd_cppflags)
 tests_nnrpd_tlscompress_t_LDFLAGS = $(OPENSSL_LDFLAGS) $(SASL_LDFLAGS) $(ZLIB_LDFLAGS)
 tests_nnrpd_tlscompress_t_LDADD = nnrpd/line.o nnrpd/zlib.o $(test_libs) \
     $(OPENSSL_LIBS) $(CRYPTO_LIBS) $(SASL_LIBS) $(ZLIB_LIBS)
@@ -488,20 +489,17 @@ check-local: tests-build
 	cd tests && PERL="$(PERL)" ./runtests -l "$(abs_top_srcdir)/tests/TESTS"
 # Several tests change into tests/data, write temporary files there and run
 # build-tree programs using relative paths. Give each build its own fixtures.
-fixture_paths = $(shell $(AWK) '($$1 ~ /^tests\/data\// || $$1 == "tests/nnrpd/ReaderTest.pm") && !/\(Directory\)$$/ { print $$1 }' $(srcdir)/MANIFEST)
-build_fixtures = $(if $(filter-out $(realpath $(srcdir)),$(abs_top_builddir)),\
-    $(addprefix $(abs_top_builddir)/,$(fixture_paths)))
-$(build_fixtures): $(abs_top_builddir)/%: $(srcdir)/%
-	$(MKDIR_P) "$(@D)"
-	cp -p "$<" "$@"
-
 .PHONY: test-fixtures
-test-fixtures: $(build_fixtures)
+if SEPARATE_BUILD
+$(build_fixtures):
+	$(MKDIR_P) "$(@D)"
+	@file="$@"; cp -p "$(srcdir)/$${file#"$(abs_top_builddir)"/}" "$@"
 DISTCLEANFILES += $(build_fixtures)
+endif
+test-fixtures: $(build_fixtures)
 
 tests-build: test-fixtures $(compiled_tests) $(test_scripts) production
 tests-benchmarks: tests/lib/history-bench
 tests-benchmark-history: tests-benchmarks
 	tests/lib/history-bench -n 100M
-tests-warnings:
-	$(MAKE) CFLAGS="$(CFLAGS) $(CC_WARNINGS)" tests-build
+tests-warnings: tests-build

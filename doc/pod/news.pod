@@ -9,11 +9,9 @@ intervention may be needed:
 
 =item *
 
-Building INN now requires GNU B<make> 4.3 or later.  If it is installed
-as B<gmake>, export C<MAKE=gmake> before running F<configure> and use
-B<gmake> to build and install.  Building from a Git checkout requires
-S<Autoconf 2.69> or later and S<Automake 1.16> or later.  Releases and
-nightly snapshots include the generated build files.
+INN can now be built with GNU B<make> or B<bmake>.  Building from a Git
+checkout requires S<Autoconf 2.69> or later and S<Automake 1.16> or later.
+Releases and nightly snapshots include the generated build files.
 
 =item *
 

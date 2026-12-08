@@ -132,9 +132,10 @@ fetched from the release tarball.
 
 =item *
 
-Building INN requires GNU B<make> 4.3 or later.  On systems where it
-is installed as B<gmake>, export C<MAKE=gmake> before configuring and
-use B<gmake> for the build, tests and installation.
+INN builds with GNU B<make> or B<bmake> (the native B<make> on FreeBSD
+and NetBSD).  To choose a particular implementation, set C<MAKE> before
+configuring, for example C<MAKE=bmake ./configure>, and use the same
+command for the build, tests, and installation.
 
 =item *
 

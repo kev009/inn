@@ -116,16 +116,9 @@ control_programs = control/gencancel
 control_gencancel_SOURCES = control/gencancel.c
 control_gencancel_LDADD = lib/canlock.o $(inn_libraries) $(CANLOCK_LIBS)
 control_gencancel_LDFLAGS = $(storage_ldflags) $(CANLOCK_LDFLAGS)
-control/gencancel.o: private AM_CPPFLAGS += $(CANLOCK_CPPFLAGS)
 
 frontends_optional = frontends/feedone frontends/sys2nf
 frontends_feedone_SOURCES = frontends/feedone.c
 frontends_feedone_LDADD = $(inn_library)
 frontends_sys2nf_SOURCES = frontends/sys2nf.c
 frontends_sys2nf_LDADD = $(inn_library)
-
-# Keep special include paths with the translation units that need them.
-authprogs/auth_krb5.o: private AM_CPPFLAGS += $(KRB5_CPPFLAGS)
-authprogs/ckpasswd.o: private AM_CPPFLAGS += $(DBM_CPPFLAGS)
-frontends/ovdb_init.o frontends/ovdb_monitor.o frontends/ovdb_server.o \
-frontends/ovdb_stat.o: private AM_CPPFLAGS += $(BDB_CPPFLAGS)

@@ -21,7 +21,7 @@ EXTRA_lib_libinn_p_a_SOURCES = lib/asprintf.c lib/daemon.c lib/fseeko.c \
     lib/pwrite.c lib/reallocarray.c lib/sd-daemon.c lib/setenv.c lib/seteuid.c \
     lib/setproctitle.c lib/snprintf.c lib/strcasecmp.c lib/strlcat.c \
     lib/strlcpy.c lib/strspn.c lib/strtok.c lib/symlink.c
-lib_libinn_p_a_LIBADD = $(patsubst lib/%,lib/libinn_p_a-%,$(LIBOBJS))
+lib_libinn_p_a_LIBADD = $(LIBOBJS:lib/%=lib/libinn_p_a-%)
 lib_libinn_p_a_DEPENDENCIES = $(lib_libinn_p_a_LIBADD)
 storage_libinnstorage_p_a_SOURCES = $(storage_libinnstorage_la_SOURCES)
 storage_libinnstorage_p_a_CFLAGS = $(profile_cflags)
@@ -32,21 +32,10 @@ lib_libinnextra_p_a_CFLAGS = $(profile_cflags)
 
 # Keep the historical standalone object names for locally linked programs.
 lib/canlock_p.o: lib/libinnextra_p_a-canlock.o
-	cp "$<" "$@"
+	cp lib/libinnextra_p_a-canlock.o "$@"
 lib/perl_p.o: lib/libinnextra_p_a-perl.o
-	cp "$<" "$@"
+	cp lib/libinnextra_p_a-perl.o "$@"
 profile_extra = lib/canlock_p.o lib/perl_p.o
-
-$(lib_libinn_p_a_OBJECTS) $(lib_libinn_p_a_LIBADD) \
-$(storage_libinnstorage_p_a_OBJECTS) $(history_libinnhist_p_a_OBJECTS) \
-$(lib_libinnextra_p_a_OBJECTS): | $(public_headers)
-$(storage_libinnstorage_p_a_OBJECTS): | $(storage_tables)
-$(history_libinnhist_p_a_OBJECTS): | $(history_tables)
-history/hissqlite/libinnhist_p_a-hissqlite.$(OBJEXT): history/hissqlite/hissqlite-init.h \
-    history/hissqlite/hissqlite-main.h history/hissqlite/hissqlite-read.h
-storage/ovsqlite/libinnstorage_p_a-ovsqlite.$(OBJEXT): storage/ovsqlite/sql-read.h
-lib/libinnextra_p_a-canlock.$(OBJEXT): private AM_CPPFLAGS += $(CANLOCK_CPPFLAGS)
-lib/libinnextra_p_a-perl.$(OBJEXT): private AM_CPPFLAGS += $(PERL_CPPFLAGS)
 
 EXTRA_PROGRAMS += innd/inndp nnrpd/nnrpdp innfeed/innfeedp expire/expirep
 innd_inndp_SOURCES = $(innd_innd_SOURCES)
@@ -54,22 +43,16 @@ innd_inndp_CFLAGS = $(profile_cflags)
 innd_inndp_LDFLAGS = $(innd_ldflags) $(PROF_LDFLAGS)
 innd_inndp_LDADD = $(profile_extra) $(profile_inn_libraries) $(SYSTEMD_LIBS) \
     $(CANLOCK_LIBS) $(PYTHON_LIBS) $(REGEX_LIBS) $(PERL_LIBS)
-$(innd_inndp_OBJECTS): private AM_CPPFLAGS += $(SYSTEMD_CFLAGS)
 nnrpd_nnrpdp_SOURCES = $(nnrpd_nnrpd_SOURCES)
 nnrpd_nnrpdp_CFLAGS = $(profile_cflags)
 nnrpd_nnrpdp_LDFLAGS = $(nnrpd_nnrpd_LDFLAGS) $(PROF_LDFLAGS)
 nnrpd_nnrpdp_LDADD = $(profile_extra) $(profile_inn_libraries) $(CANLOCK_LIBS) \
     $(OPENSSL_LIBS) $(CRYPTO_LIBS) $(SASL_LIBS) $(BLOCKLIST_LIBS) \
     $(PYTHON_LIBS) $(PERL_LIBS)
-$(nnrpd_nnrpdp_OBJECTS): private AM_CPPFLAGS += $(nnrpd_cppflags)
-innd/inndp-perl.$(OBJEXT) nnrpd/nnrpdp-perl.$(OBJEXT): private AM_CPPFLAGS += $(PERL_CPPFLAGS)
-innd/inndp-python.$(OBJEXT) nnrpd/nnrpdp-python.$(OBJEXT): private AM_CPPFLAGS += $(PYTHON_CPPFLAGS)
 innfeed_innfeedp_SOURCES = $(innfeed_innfeed_SOURCES)
 innfeed_innfeedp_CFLAGS = $(profile_cflags)
 innfeed_innfeedp_LDFLAGS = $(profile_ldflags)
 innfeed_innfeedp_LDADD = $(profile_inn_libraries)
-innfeed/innfeedp-config_y.$(OBJEXT) innfeed/innfeedp-config_l.$(OBJEXT): private AM_CPPFLAGS += \
-    -I$(srcdir)/innfeed -I$(builddir)/innfeed
 innfeed/innfeedp-config_l.$(OBJEXT): innfeed/config_y.h
 expire_expirep_SOURCES = $(expire_expire_SOURCES)
 expire_expirep_CFLAGS = $(profile_cflags)
@@ -189,38 +172,31 @@ profile_frontends_encode_SOURCES = $(frontends_encode_SOURCES)
 profile_frontends_encode_CFLAGS = $(profile_cflags)
 
 profile_authprogs_auth_krb5_LDFLAGS = $(profile_ldflags) $(KRB5_LDFLAGS)
-authprogs/auth_krb5-auth_krb5.$(OBJEXT): private AM_CPPFLAGS += $(KRB5_CPPFLAGS)
-authprogs/profile_authprogs_ckpasswd-ckpasswd.$(OBJEXT): private AM_CPPFLAGS += $(DBM_CPPFLAGS)
-frontends/profile_frontends_ovdb_init-ovdb_init.$(OBJEXT) frontends/profile_frontends_ovdb_monitor-ovdb_monitor.$(OBJEXT) \
-frontends/profile_frontends_ovdb_server-ovdb_server.$(OBJEXT) frontends/profile_frontends_ovdb_stat-ovdb_stat.$(OBJEXT): \
-    private AM_CPPFLAGS += $(BDB_CPPFLAGS)
 
 EXTRA_PROGRAMS += profile/control/gencancel
 profile_control_gencancel_SOURCES = $(control_gencancel_SOURCES)
 profile_control_gencancel_CFLAGS = $(profile_cflags)
 profile_control_gencancel_LDFLAGS = $(profile_ldflags) $(CANLOCK_LDFLAGS)
 profile_control_gencancel_LDADD = lib/canlock_p.o $(profile_inn_libraries) $(CANLOCK_LIBS)
-control/profile_control_gencancel-gencancel.$(OBJEXT): private AM_CPPFLAGS += $(CANLOCK_CPPFLAGS)
 
 profiled_tools = $(control_programs) $(authprogs_programs) $(backends_programs) $(frontends_programs)
-$(addprefix profile/,$(profiled_tools)): private AM_LDFLAGS = $(profile_ldflags)
 
 # These three directories historically leave the profiled programs in place.
 # Invalidate the mode stamp so an ordinary build relinks the normal programs.
 $(profiled_tools): .normal-build
 .normal-build:
 	touch $@
-profiled_copy = set -e; for p in $(1); do cp profile/$$p $$p.tmp; \
+profiled_copy = set -e; for p do cp profile/$$p $$p.tmp; \
     mv $$p.tmp $$p; done; rm -f .normal-build
-authprogs-profiled: $(addprefix profile/,$(authprogs_programs))
-	$(call profiled_copy,$(authprogs_programs))
-backends-profiled: $(addprefix profile/,$(backends_programs))
-	$(call profiled_copy,$(backends_programs))
-frontends-profiled: $(addprefix profile/,$(frontends_programs))
-	$(call profiled_copy,$(frontends_programs))
+authprogs-profiled: $(authprogs_programs:%=profile/%)
+	set -- $(authprogs_programs); $(profiled_copy)
+backends-profiled: $(backends_programs:%=profile/%)
+	set -- $(backends_programs); $(profiled_copy)
+frontends-profiled: $(frontends_programs:%=profile/%)
+	set -- $(frontends_programs); $(profiled_copy)
 
 control-profiled: profile/control/gencancel
-	$(call profiled_copy,$(control_programs))
+	set -- $(control_programs); $(profiled_copy)
 
 lib-profiled: $(profile_library) $(profile_extra)
 history-profiled: $(profile_history)

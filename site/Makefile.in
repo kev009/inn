@@ -1,4 +1,4 @@
-include ../Makefile.global
+@am__include@ @am__quote@../Makefile.global@am__quote@
 srcdir = @srcdir@
 top = ..
 VPATH = $(srcdir)

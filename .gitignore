@@ -39,6 +39,9 @@
 /README.*
 /snapshot.log
 /aclocal.m4
+/.inn-gen/
+/support/file-rules.am
+/support/flags.mk
 /authprogs/auth_krb5
 /authprogs/ckpasswd
 /authprogs/domain

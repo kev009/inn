@@ -1,8 +1,8 @@
 # Contributing to INN
 
 The [maintainer guide](doc/pod/hacking.pod) covers INN's coding conventions,
-portability requirements, and test suite. Commands below use GNU make.
-On the BSDs, invoke it as `gmake`, including for bootstrap.
+portability requirements, and test suite. Use GNU make or bmake for the commands below.
+Set `MAKE` before configuring when using a non-default make command.
 
 ## Before you report or submit
 

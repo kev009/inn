@@ -1,6 +1,5 @@
 ##  INN's install modes, ownership, backups and configurable directories.
 ##  This makefile runs from the top of the build tree.
-include Makefile.global
 top = .
 INSTALL = $(SHELL) $(srcdir)/support/install-sh -p
 D = $(DESTDIR)
@@ -23,16 +22,12 @@ directories:
 	done
 	$(SHELL) $(srcdir)/support/install-sh $(OWNER) -m 0750 -d "$(DESTDIR)$(PATHRUN)"
 
-# Run each installation command with the mode and ownership for its files.
-install_files = set -e; for f in $(3); do \
-    $($(1)) "$$f" "$D$($(2))/$$(basename "$$f")"; done
-
 # Libraries must be installed before libtool relinks dependent executables.
 program_areas = lib storage history authprogs backends control expire \
     frontends innd innfeed nnrpd scripts
 install-programs: directories
 	@set -e; for area in $(program_areas); do \
-	    $(MAKE) -f "$(srcdir)/support/install.mk" install-$$area; \
+	    $(MAKE) -f Makefile.global -f "$(srcdir)/support/install.mk" install-$$area; \
 	done
 
 install-lib:
@@ -40,22 +35,28 @@ install-lib:
 
 install-storage:
 	$(LI_LPUB) storage/libinnstorage.la "$D$(PATHLIB)/libinnstorage.la"
-	$(call install_files,LI_XPRI,PATHBIN,$(storage_method_programs))
+	@set -e; for f in $(storage_method_programs); do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-history:
 	$(LI_LPUB) history/libinnhist.la "$D$(PATHLIB)/libinnhist.la"
-	$(call install_files,LI_XPRI,PATHBIN,$(history_method_programs))
+	@set -e; for f in $(history_method_programs); do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-backends:
-	$(call install_files,LI_XPUB,PATHBIN,backends/actsync backends/archive backends/batcher \
+	@set -e; for f in backends/actsync backends/archive backends/batcher \
 	    backends/buffchan backends/cvtbatch backends/inndf \
 	    backends/innxbatch backends/innxmit backends/ninpaths \
-	    backends/nntpget backends/shlock backends/shrinkfile)
-	$(call install_files,LI_XPRI,PATHBIN,backends/overchan)
-	$(call install_files,CP_XPUB,PATHBIN,backends/actmerge backends/actsyncd backends/delayer \
+	    backends/nntpget backends/shlock backends/shrinkfile; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in backends/overchan; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in backends/actmerge backends/actsyncd backends/delayer \
 	    backends/news2mail backends/nntpsend backends/send-ihave \
-	    backends/send-uucp backends/sendinpaths backends/sendxbatches)
-	$(call install_files,CP_XPRI,PATHBIN,backends/mod-active)
+	    backends/send-uucp backends/sendinpaths backends/sendxbatches; do \
+	    $(CP_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in backends/mod-active; do \
+	    $(CP_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 	@if test "`$(WHOAMI)`" = root; then \
 	    $(LI_SPRI) backends/innbind "$D$(PATHBIN)/innbind"; \
 	else \
@@ -64,49 +65,68 @@ install-backends:
 	fi
 
 install-expire:
-	$(call install_files,LI_XPUB,PATHBIN,expire/convdate expire/fastrm expire/grephistory)
-	$(call install_files,LI_XPRI,PATHBIN,expire/expire expire/expireover expire/makedbz \
-	    expire/makehistory expire/prunehistory)
-	$(call install_files,CP_XPRI,PATHBIN,expire/expirerm)
+	@set -e; for f in expire/convdate expire/fastrm expire/grephistory; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in expire/expire expire/expireover expire/makedbz \
+	    expire/makehistory expire/prunehistory; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in expire/expirerm; do \
+	    $(CP_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-frontends:
-	$(call install_files,LI_XPUB,PATHBIN,frontends/getlist frontends/innconfval frontends/sm)
-	$(call install_files,LI_XPRI,PATHBIN,frontends/ctlinnd frontends/ovdb_init frontends/ovdb_monitor \
-	    frontends/ovdb_server frontends/ovdb_stat)
-	$(call install_files,CP_XPUB,PATHBIN,frontends/cnfsstat frontends/mailpost frontends/pullnews \
-	    frontends/scanspool)
-	$(call install_files,CP_XPRI,PATHBIN,frontends/cnfsheadconf)
-	$(call install_files,CP_XPUB,PATHRNEWS,frontends/bunbatch frontends/c7unbatch frontends/gunbatch)
-	$(call install_files,LI_XPUB,PATHRNEWS,frontends/decode frontends/encode)
+	@set -e; for f in frontends/getlist frontends/innconfval frontends/sm; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in frontends/ctlinnd frontends/ovdb_init frontends/ovdb_monitor \
+	    frontends/ovdb_server frontends/ovdb_stat; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in frontends/cnfsstat frontends/mailpost frontends/pullnews \
+	    frontends/scanspool; do \
+	    $(CP_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in frontends/cnfsheadconf; do \
+	    $(CP_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in frontends/bunbatch frontends/c7unbatch frontends/gunbatch; do \
+	    $(CP_XPUB) "$$f" "$D$(PATHRNEWS)/$${f##*/}"; done
+	@set -e; for f in frontends/decode frontends/encode; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHRNEWS)/$${f##*/}"; done
 	$(LI_INEWS) frontends/inews "$D$(PATHBIN)/inews"
 	$(LI_RNEWS) frontends/rnews "$D$(PATHBIN)/rnews"
 
 install-innd:
-	$(call install_files,LI_XPUB,PATHBIN,innd/tinyleaf)
-	$(call install_files,LI_XPRI,PATHBIN,innd/innd)
+	@set -e; for f in innd/tinyleaf; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in innd/innd; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-nnrpd:
-	$(call install_files,LI_XPUB,PATHBIN,nnrpd/nnrpd)
+	@set -e; for f in nnrpd/nnrpd; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-control:
-	$(call install_files,LI_XPRI,PATHBIN,control/gencancel)
-	$(call install_files,CP_XPUB,PATHBIN,control/controlbatch control/controlchan control/docheckgroups \
-	    control/perl-nocem control/pgpverify)
+	@set -e; for f in control/gencancel; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in control/controlbatch control/controlchan control/docheckgroups \
+	    control/perl-nocem control/pgpverify; do \
+	    $(CP_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-innfeed:
-	$(call install_files,LI_XPRI,PATHBIN,innfeed/innfeed innfeed/imapfeed)
-	$(call install_files,CP_XPRI,PATHBIN,innfeed/procbatch)
+	@set -e; for f in innfeed/innfeed innfeed/imapfeed; do \
+	    $(LI_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in innfeed/procbatch; do \
+	    $(CP_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-scripts:
-	$(call install_files,CP_XPUB,PATHBIN,scripts/innmail scripts/innreport scripts/simpleftp)
-	$(call install_files,CP_XPRI,PATHBIN,scripts/inncheck scripts/innstat scripts/innupgrade \
+	@set -e; for f in scripts/innmail scripts/innreport scripts/simpleftp; do \
+	    $(CP_XPUB) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
+	@set -e; for f in scripts/inncheck scripts/innstat scripts/innupgrade \
 	    scripts/innwatch scripts/news.daily scripts/rc.news \
-	    scripts/scanlogs scripts/tally.control scripts/writelog)
+	    scripts/scanlogs scripts/tally.control scripts/writelog; do \
+	    $(CP_XPRI) "$$f" "$D$(PATHBIN)/$${f##*/}"; done
 
 install-authprogs:
-	$(call install_files,LI_XPUB,PATHAUTHRESOLV,authprogs/domain authprogs/ident)
-	$(call install_files,LI_XPUB,PATHAUTHPASSWD,authprogs/ckpasswd authprogs/radius $(addprefix \
-	    authprogs/,$(KRB5_AUTH)))
+	@set -e; for f in authprogs/domain authprogs/ident; do \
+	    $(LI_XPUB) "$$f" "$D$(PATHAUTHRESOLV)/$${f##*/}"; done
+	@set -e; for f in authprogs/ckpasswd authprogs/radius $(KRB5_AUTH:auth_krb5=authprogs/auth_krb5); do \
+	    $(LI_XPUB) "$$f" "$D$(PATHAUTHPASSWD)/$${f##*/}"; done
 
 install-root:
 	$(SHELL) $(srcdir)/support/install-sh $(OWNER) -m 0755 -d "$D$(PATHBIN)"
@@ -114,11 +134,11 @@ install-root:
 
 # Each release has both generated and checked-in headers and documentation.
 # Prefer the build copy when a source release also supplies the generated file.
-public_headers = $(sort $(notdir $(wildcard $(srcdir)/include/inn/*.h include/inn/*.h)))
 install-data: directories install-include install-perl install-doc install-control-data install-scripts-data
 
 install-include:
-	@set -e; for f in $(public_headers); do \
+	@set -e; for h in "$(srcdir)"/include/inn/*.h include/inn/*.h; do echo "$${h##*/}"; done \
+	    | sort -u | while read -r f; do \
 	    h=include/inn/$$f; test -f "$$h" || h=$(srcdir)/$$h; \
 	    $(CP_RPUB) "$$h" "$D$(PATHINCLUDE)/inn/$$f"; \
 	done
@@ -202,11 +222,12 @@ install-man3:
 	    $(CP_MAN) "$$p" $D$(MAN3)/$$M ; \
 	done
 
-manual = $(firstword $(wildcard doc/man/$(1) $(srcdir)/doc/man/$(1)))
 install-man3pm:
-	$(CP_MAN) $(call manual,INN__Config.3pm) $D$(MAN3PM)/INN\:\:Config.$(MAN3PM_EXT)
-	$(CP_MAN) $(call manual,INN__Utils__Shlock.3pm) $D$(MAN3PM)/INN\:\:Utils\:\:Shlock.$(MAN3PM_EXT)
-	$(CP_MAN) $(call manual,INN__ovsqlite_client.3pm) $D$(MAN3PM)/INN\:\:ovsqlite_client.$(MAN3PM_EXT)
+	@set -e; for m in $(SEC3PM); do \
+	    p=doc/man/$$m; test -f "$$p" || p=$(srcdir)/$$p; \
+	    name=`echo "$${m%.3pm}" | $(SED) 's/__/::/g'`; \
+	    $(CP_MAN) "$$p" "$D$(MAN3PM)/$$name.$(MAN3PM_EXT)"; \
+	done
 
 # We also create symbolic links between config files and programs.
 # We try to use relative symbolic links, when possible.  As '-ef' is

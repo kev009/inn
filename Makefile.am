@@ -6,6 +6,8 @@ WARNINGS = $(CC_WARNINGS)
 sql_inputs =
 
 
+@am__include@ @am__quote@support/flags.mk@am__quote@
+
 include Makefile.libs
 include storage/methods.am
 include history/methods.am
@@ -13,7 +15,8 @@ include history/methods.am
 AM_CPPFLAGS = -I$(builddir)/include -I$(srcdir)/include \
     -I$(builddir)/storage -I$(srcdir)/storage -I$(builddir)/history \
     -I$(srcdir)/history -I$(srcdir)/tests \
-    $(SQLITE3_CPPFLAGS) $(BDB_CPPFLAGS) $(ZLIB_CPPFLAGS)
+    $(SQLITE3_CPPFLAGS) $(BDB_CPPFLAGS) $(ZLIB_CPPFLAGS) \
+    $(cppflags_$(@D)) $(cppflags_$@)
 
 # Both SQLite and Berkeley DB storage may use compression.
 storage_ldflags = $(BDB_LDFLAGS) $(SQLITE3_LDFLAGS) $(ZLIB_LDFLAGS)
@@ -45,7 +48,15 @@ history_libinnhist_la_LIBADD = storage/libinnstorage.la lib/libinn.la $(storage_
 # The storage and history APIs refer to one another when linked statically.
 inn_libraries = $(storage_library) $(history_library) $(storage_library) \
     $(inn_library) $(storage_libs)
-AM_LDFLAGS = $(storage_ldflags)
+# The profiled tools also take the configured profiling linker flags.
+link_area = $(@D:profile/%=profile)
+extra_ldflags_profile = $(PROF_LDFLAGS)
+AM_LDFLAGS = $(storage_ldflags) $(extra_ldflags_$(link_area))
+
+# Keep duplicates for executable links, including static storage/history
+# libraries.  Libtool should still deduplicate dependencies recorded in .la.
+non_library_target = $(@:%.la=)
+AM_LIBTOOLFLAGS = $(non_library_target:%=--preserve-dup-deps)
 
 include support/programs.am
 include support/daemons.am
@@ -55,7 +66,6 @@ noinst_PROGRAMS = $(control_programs) $(authprogs_programs) $(backends_programs)
 check_PROGRAMS =
 EXTRA_PROGRAMS = innfeed/tst $(frontends_optional) $(contrib_programs)
 
-VERSION_EXTRA = $(shell $(SED) -n 's/^VERSION_EXTRA[[:space:]]*=[[:space:]]*//p' Makefile.global)
 include include/headers.mk
 
 public_headers = include/inn/portable-getaddrinfo.h include/inn/portable-getnameinfo.h \
@@ -66,49 +76,63 @@ history_tables = history/hismethods.c history/hismethods.h
 parser_sources = innfeed/config_l.c innfeed/config_y.c innfeed/config_y.h
 distributed_sources = $(storage_tables) $(history_tables) $(parser_sources) \
     $(sql_inputs:.sql=.c) $(sql_inputs:.sql=.h)
-BUILT_SOURCES = $(public_headers) $(distributed_sources)
+generated_sources = $(public_headers) $(distributed_sources)
+# bmake must publish build outputs locally even when a release ships copies.
+.NOPATH: $(generated_sources)
 CLEANFILES = $(public_headers) $(public_headers:%=%.tmp) lib/sqlite-helper-gen
 MAINTAINERCLEANFILES = $(distributed_sources)
 DISTCLEANFILES =
 
 
-# Automake includes these fragments when generating Makefile.in.
-storage_descriptors = $(wildcard $(srcdir)/storage/*/*method.config)
-history_descriptors = $(wildcard $(srcdir)/history/*/hismethod.config)
-$(srcdir)/storage/methods.am: $(storage_descriptors)
-$(srcdir)/history/methods.am: $(history_descriptors)
-method_lists = $(srcdir)/storage/methods.am $(srcdir)/history/methods.am
-$(method_lists): %/methods.am: %/buildconfig.in
-	cd "$(@D)" && $(PERL) buildconfig.in --automake >methods.am.$$$$ \
+# The descriptors are source-tree inputs, including in a VPATH build.
+$(srcdir)/storage/methods.am: $(srcdir)/storage/buildconfig.in $(srcdir)/storage/*/*method.config
+	cd "$(srcdir)/storage" && $(PERL) buildconfig.in --automake >methods.am.$$$$ \
+	    && mv methods.am.$$$$ methods.am
+$(srcdir)/history/methods.am: $(srcdir)/history/buildconfig.in $(srcdir)/history/*/hismethod.config
+	cd "$(srcdir)/history" && $(PERL) buildconfig.in --automake >methods.am.$$$$ \
 	    && mv methods.am.$$$$ methods.am
 
-# A parallel build runs each generator once for all of its outputs.
-$(storage_tables) &: $(srcdir)/storage/buildconfig.in $(srcdir)/storage/methods.am
-	$(MKDIR_P) storage
-	cd $(srcdir)/storage && $(PERL) buildconfig.in "$(abs_builddir)/storage"
+# Each stamp owns a complete set of generated files.  A missing public copy
+# can be restored independently while parallel consumers read its siblings.
+.inn-gen/storage/tables.stamp: $(srcdir)/storage/buildconfig.in $(srcdir)/storage/methods.am
+	$(MKDIR_P) "$(@D)"
+	(cd "$(srcdir)/storage" && $(PERL) buildconfig.in "$(abs_builddir)/$(@D)")
+	touch "$@"
+$(storage_tables): .inn-gen/storage/tables.stamp
 
-$(history_tables) &: $(srcdir)/history/buildconfig.in $(srcdir)/history/methods.am
-	$(MKDIR_P) history
-	cd $(srcdir)/history && $(PERL) buildconfig.in "$(abs_builddir)/history"
+.inn-gen/history/tables.stamp: $(srcdir)/history/buildconfig.in $(srcdir)/history/methods.am
+	$(MKDIR_P) "$(@D)"
+	(cd "$(srcdir)/history" && $(PERL) buildconfig.in "$(abs_builddir)/$(@D)")
+	touch "$@"
+$(history_tables): .inn-gen/history/tables.stamp
 
 lib/sqlite-helper-gen: $(srcdir)/lib/sqlite-helper-gen.in support/fixscript
 	$(MKDIR_P) lib
-	$(SHELL) support/fixscript -i "$<" "$@"
+	$(SHELL) support/fixscript -i "$(srcdir)/lib/sqlite-helper-gen.in" "$@"
 
-%.c %.h: %.sql lib/sqlite-helper-gen
-	$(MKDIR_P) $(dir $*)
-	$(PERL) lib/sqlite-helper-gen --output-dir "$(dir $*)" "$<"
+sql_stamps = $(sql_inputs:%.sql=.inn-gen/%.stamp)
+$(sql_stamps): lib/sqlite-helper-gen
+	$(MKDIR_P) "$(@D)"
+	$(PERL) lib/sqlite-helper-gen --output-dir "$(@D)" "$(srcdir)/$(@:.inn-gen/%.stamp=%.sql)"
+	touch "$@"
 
-# Named targets need generated headers before there are compiler depfiles.
-$(LTLIBOBJS) lib/perl.o lib/canlock.o: | $(public_headers)
-$(storage_libinnstorage_la_OBJECTS): | $(storage_tables)
-$(history_libinnhist_la_OBJECTS): | $(history_tables)
-$(storage_buffindexed_buffindexed_d_OBJECTS): | $(storage_tables)
+cached_outputs = $(storage_tables) $(history_tables) innfeed/config_y.c \
+    innfeed/config_y.h $(sql_inputs:.sql=.c) $(sql_inputs:.sql=.h)
+$(cached_outputs):
+	$(MKDIR_P) "$(@D)"
+	cp ".inn-gen/$@" "$@.tmp" && mv "$@.tmp" "$@"
+
+.PHONY: clean-generated-cache
+clean-generated-cache:
+	rm -rf .inn-gen
+clean-local: clean-generated-cache
 
 .PHONY: production bootstrap warnings optional depend profiled
 production: $(noinst_PROGRAMS) $(noinst_LTLIBRARIES)
 bootstrap: $(distributed_sources)
-warnings: override CFLAGS += $(WARNINGS)
+# The individual compilation rules order their generated inputs. Keep all,
+# warnings and any accompanying goals in the same make process.
+all-am: $(generated_sources)
 warnings: all
 optional: $(frontends_optional)
 
@@ -119,18 +143,10 @@ include support/profile.am
 include tests/tests.am
 include support/workflows.am
 
-# Automake names an object list for each program. Include normal, optional
-# and test programs so a direct target also builds its headers from scratch.
-program_key = $(subst .,_,$(subst -,_,$(subst /,_,$(1))))
-program_objects = $(foreach target,$(noinst_PROGRAMS) $(EXTRA_PROGRAMS) \
-    $(check_PROGRAMS),$($(call program_key,$(target))_OBJECTS))
-$(program_objects): | $(public_headers)
-# Preserve the storage/history archive order when linking static programs.
-$(noinst_PROGRAMS) $(EXTRA_PROGRAMS) $(check_PROGRAMS): private AM_LIBTOOLFLAGS = --preserve-dup-deps
-library_objects = $(foreach target,$(noinst_LTLIBRARIES) $(check_LIBRARIES) \
-    $(EXTRA_LIBRARIES),$($(call program_key,$(target))_OBJECTS))
-$(library_objects): | $(public_headers)
-storage/ovsqlite/%.o storage/ovsqlite/%.lo: private AM_CPPFLAGS += -I$(builddir)/storage/ovsqlite
-history/hissqlite/%.o history/hissqlite/%.lo: private AM_CPPFLAGS += -I$(builddir)/history/hissqlite
+# The compiler records the actual includes after the first compilation.
+# support/flags.mk supplies the first-build object groups for this make.
+$(header_objects): $(header_order) $(public_headers)
+$(storage_header_objects): $(header_order) storage/methods.h storage/ovmethods.h
+$(history_header_objects): $(header_order) history/hismethods.h
 
 include support/compat.am

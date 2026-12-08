@@ -4,6 +4,7 @@
 
 set -eux
 
+MAKE=gmake
 os=$(uname -s)
 case "$os" in
 Darwin)
@@ -16,7 +17,8 @@ Darwin)
         --with-openssl="$(brew --prefix openssl@3)"
     ;;
 FreeBSD)
-    sudo pkg install -y autoconf automake gmake perl5 python3 sqlite3 \
+    MAKE='make'
+    sudo pkg install -y autoconf automake perl5 python3 sqlite3 \
         libcanlock db18 cyrus-sasl p5-DBD-SQLite p5-Test-Pod
     set -- --with-sqlite3=/usr/local --with-canlock=/usr/local \
         --with-bdb --with-bdb-include=/usr/local/include/db18 \
@@ -24,8 +26,9 @@ FreeBSD)
         --with-perl --with-python
     ;;
 NetBSD)
+    MAKE='make'
     export PATH="/usr/pkg/bin:/usr/pkg/sbin:$PATH"
-    sudo /usr/pkg/bin/pkgin -y install autoconf automake gmake perl libcanlock \
+    sudo /usr/pkg/bin/pkgin -y install autoconf automake perl libcanlock \
         db5 cyrus-sasl cy2-plain p5-DBD-SQLite p5-Test-Pod \
         p5-Test-MinimumVersion
     # INN links with -ldb. The pkgsrc db5 package names the library libdb5.
@@ -58,5 +61,5 @@ SunOS)
     ;;
 esac
 
-export MAKE=gmake
+export MAKE
 exec ci/test --portable "$@"

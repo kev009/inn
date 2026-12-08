@@ -30,36 +30,45 @@ interpreter_only = backends/delayer contrib/analyze-traffic \
     contrib/innconfcheck contrib/mkbuf contrib/nnrp.access2readers.conf \
     contrib/stathist contrib/tunefeed scripts/innupgrade \
     scripts/simpleftp
-configured_scripts = $(backends_scripts) $(contrib_scripts) \
+production_scripts = $(backends_scripts) \
     $(control_scripts) $(expire_scripts) $(frontends_scripts) \
     $(history_scripts) $(innfeed_scripts) $(perl_scripts) \
     $(samples_scripts) $(scripts_scripts) $(storage_scripts)
+
+configured_scripts = $(production_scripts) $(contrib_scripts)
 
 sample_configs = samples/buffindexed.conf samples/inn.conf \
     samples/innreport.conf samples/newsfeeds
 unbatch_scripts = frontends/bunbatch frontends/c7unbatch frontends/gunbatch
 
-$(configured_scripts) $(test_scripts): %: $(srcdir)/%.in support/fixscript
-	$(MKDIR_P) "$(@D)"
-	$(SHELL) support/fixscript $(if $(filter $@,$(interpreter_only) $(test_scripts)),-i) "$<" "$@"
+# The manifest supplies the individual template and test-data prerequisites.
+include support/file-rules.am
+$(srcdir)/support/file-rules.am: $(srcdir)/support/file-rules.awk $(srcdir)/MANIFEST
+	$(AWK) -f "$(srcdir)/support/file-rules.awk" "$(srcdir)/MANIFEST" > "$@.tmp" && mv "$@.tmp" "$@"
 
-$(sample_configs): %: $(srcdir)/%.in support/fixconfig
+$(configured_scripts) $(test_scripts): support/fixscript
 	$(MKDIR_P) "$(@D)"
-	$(SHELL) support/fixconfig "$<" "$@"
+	@case " $(interpreter_only) $(test_scripts) " in *" $@ "*) opt=-i;; *) opt=;; esac; \
+	$(SHELL) support/fixscript $$opt "$(srcdir)/$@.in" "$@"
 
-frontends/bunbatch: unbatch = exec $(BZIP2) -d -c
-frontends/c7unbatch: unbatch = decode | $(UNCOMPRESS)
-frontends/gunbatch: unbatch = exec $(GZIP) -d -c
+$(sample_configs): support/fixconfig
+	$(MKDIR_P) "$(@D)"
+	$(SHELL) support/fixconfig "$(srcdir)/$@.in" "$@"
+
 $(unbatch_scripts): Makefile
 	$(MKDIR_P) "$(@D)"
-	printf '%s\n' '#! $(SHELL)' '$(unbatch)' > "$@"
+	@case $@ in \
+	    */bunbatch) cmd='exec $(BZIP2) -d -c';; \
+	    */c7unbatch) cmd='decode | $(UNCOMPRESS)';; \
+	    */gunbatch) cmd='exec $(GZIP) -d -c';; \
+	esac; printf '%s\n' '#! $(SHELL)' "$$cmd" > "$@"
 	chmod 755 "$@"
 
 include doc/documents.am
 
-all-local: $(filter-out $(contrib_scripts),$(configured_scripts)) $(unbatch_scripts) \
+all-local: $(production_scripts) $(unbatch_scripts) \
     $(sample_configs) $(documents) site-config
-bootstrap: $(BUILT_SOURCES) $(documents)
+bootstrap: $(generated_sources) $(documents)
 contrib-all: $(contrib_scripts)
 frontends-all: $(frontends_scripts) $(unbatch_scripts)
 samples-all: $(sample_configs) $(samples_scripts)
@@ -75,12 +84,14 @@ MAINTAINERCLEANFILES += $(documents)
     check-manifest reformat code-check
 # Run the site cleanup while its configured makefile and settings still exist.
 clean-local:
-	$(MAKE) -C site $(if $(filter distclean clobber realclean maintclean maintainer-clean,$(MAKECMDGOALS)),clobber,clean)
+	+@case " $(MAKECMDGOALS) $(.TARGETS) " in \
+	    *" distclean "*|*" clobber "*|*" realclean "*|*" maintclean "*|*" maintainer-clean "*) goal=clobber;; \
+	    *) goal=clean;; esac; $(MAKE) -C site "$$goal"
 remove_configured = distclean-generic
 $(remove_configured): clean-local
 
 # The installer preserves INN ownership, backups, and first-install semantics.
-install_driver = $(MAKE) -f "$(abs_top_srcdir)/support/install.mk" srcdir="$(abs_top_srcdir)" \
+install_driver = $(MAKE) -f Makefile.global -f "$(abs_top_srcdir)/support/install.mk" srcdir="$(abs_top_srcdir)" \
     storage_method_programs="$(storage_method_programs) $(storage_method_scripts)" \
     history_method_programs="$(history_method_programs) $(history_method_scripts)"
 install-exec-local: all-am
@@ -95,10 +106,13 @@ update: all-am
 
 install_areas = authprogs backends control expire frontends history include \
     innd innfeed lib nnrpd perl scripts storage doc
-area_install_targets = $(addsuffix -install,$(install_areas))
-$(area_install_targets): %-install: %-all
-	$(install_driver) directories
-	$(install_driver) install-$* $(if $(filter control scripts,$*),install-$*-data)
+area_install_targets = $(install_areas:=-install)
+.PHONY: $(area_install_targets)
+$(area_install_targets):
+	+@set -e; goal=$@; area=$${goal%-install}; $(MAKE) "$$area-all"; \
+	$(install_driver) directories; set -- "install-$$area"; \
+	case $$area in control|scripts) set -- "$$@" "install-$$area-data";; esac; \
+	$(install_driver) "$$@"
 backends-install-root: backends/innbind
 	$(install_driver) install-root
 doc-man-install: $(documents)
@@ -106,9 +120,9 @@ doc-man-install: $(documents)
 	$(install_driver) install-manuals
 man_install_sections = doc-man-install-man1 doc-man-install-man3 \
     doc-man-install-man3pm doc-man-install-man5 doc-man-install-man8
-$(man_install_sections): doc-man-%: $(documents)
+$(man_install_sections): $(documents)
 	$(install_driver) directories
-	$(install_driver) $*
+	+@goal=$@; $(install_driver) "$${goal#doc-man-}"
 samples-install: samples-all
 doc-man-bootstrap: $(documents)
 tests-check tests-tests: check
@@ -118,9 +132,9 @@ dist: release
 
 # The distribution is defined by MANIFEST, including the prebuilt POD and parser.
 release snapshot: bootstrap
-	$(MAKE) -f "$(abs_top_srcdir)/support/distribution.mk" srcdir="$(abs_top_srcdir)" $@
+	$(MAKE) -f Makefile.global -f "$(abs_top_srcdir)/support/distribution.mk" srcdir="$(abs_top_srcdir)" $@
 check-manifest:
-	$(MAKE) -f "$(abs_top_srcdir)/support/distribution.mk" srcdir="$(abs_top_srcdir)" $@
+	$(MAKE) -f Makefile.global -f "$(abs_top_srcdir)/support/distribution.mk" srcdir="$(abs_top_srcdir)" $@
 ##  Check code for nits and potential errors by running:
 ##    * codespell for misspelled words in source code,
 ##    * perlcritic for Perl scripts,

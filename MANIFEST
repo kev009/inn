@@ -883,8 +883,11 @@ support/config.sub                    Canonicalize system type for libtool
 support/daemons.am                    Daemon sources and build rules
 support/depcomp                       Automake compiler dependency wrapper
 support/distribution.mk               Release, snapshot and packing list rules
+support/file-rules.am                 Generated script, manual and test data prerequisites
+support/file-rules.awk                Generate portable make prerequisites from MANIFEST
 support/fixconfig.in                  Config file path fixup script
 support/fixscript.in                  Interpreter path fixup script
+support/flags.mk.in                   Compiler flags and generated header prerequisites
 support/getc-tap-harness              Get the latest files from C TAP Harness
 support/getrra-c-util                 Get the latest files from rra-c-util
 support/install-sh                    Installation utility

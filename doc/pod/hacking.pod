@@ -279,8 +279,9 @@ operator commands for comparing and installing site configuration files.
 To build in a separate directory, start with an unconfigured checkout.
 After running C<./autogen>, create a build directory, change into it and
 invoke F<configure> by its path in the source tree.  Run C<make check>
-there to build INN and run the test suite.  On the BSDs, export
-C<MAKE=gmake> before configuring and use C<gmake>.
+there to build INN and run the test suite.  GNU B<make> and B<bmake>
+use the same dependency graph.  When switching implementations, configure
+a separate build directory with C<MAKE> set to the desired command.
 
 The method descriptors under F<storage> and F<history> provide the source
 and program lists.  Their B<buildconfig> generators produce the Automake

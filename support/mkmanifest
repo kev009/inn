@@ -80,6 +80,8 @@ print join("\n", (sort keys %FILES), '');
 
 __DATA__
 
+.inn-gen
+
 # The following additional files should be ignored.  The file names are
 # relative to the root of the tree.  Shell wildcards are supported.
 .normal-build
@@ -322,6 +324,7 @@ storage/ovsqlite/ovsqlite-util
 storage/tradindexed/tdx-util
 support/fixconfig
 support/fixscript
+support/flags.mk
 tests/runtests
 tests/authprogs/ident-response.t
 tests/authprogs/ident-test
