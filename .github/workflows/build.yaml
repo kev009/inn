@@ -393,6 +393,12 @@ jobs:
           "$MAKE" -j"$(nproc)" frontends/sm storage/buffindexed/buffindexed_d
           test storage/buffindexed/buffindexed.lo -nt "$header"
           test storage/buffindexed/buffindexed_d-buffindexed.o -nt "$header"
+          "$MAKE" frontends/encode.o
+          header="$GITHUB_WORKSPACE/include/portable/socket.h"
+          touch "$header"
+          "$MAKE" -j"$(nproc)" lib/network.lo frontends/encode.o
+          test lib/network.lo -nt "$header"
+          test frontends/encode.o -ot "$header"
           "$MAKE" install DESTDIR="$RUNNER_TEMP/stage" OWNER= ROWNER=
           test -x "$RUNNER_TEMP/stage/usr/local/news/bin/nnrpd"
           grep -E '^\.TH "?libinn"? "?3"? ' doc/man/libinn.3
@@ -404,6 +410,12 @@ jobs:
           ../release-src/configure --with-sendmail=/usr/sbin/sendmail
           "$MAKE" -C frontends -j"$(nproc)" warnings optional
           "$MAKE" -j"$(nproc)" YACC=false LEX=false innfeed/innfeed
+          log="$RUNNER_TEMP/inn-warnings.log"
+          if ! "$MAKE" -j"$(nproc)" V=1 YACC=false LEX=false warnings >"$log" 2>&1; then
+            tail -100 "$log"
+            exit 1
+          fi
+          grep ' -Werror .* -c .*innd/innd\.c' "$log"
           "$MAKE" check-manifest
           "$MAKE" -j"$(nproc)" distclean
           find . -type f -print > "$RUNNER_TEMP/inn-distclean-files"
