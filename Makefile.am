@@ -79,9 +79,15 @@ distributed_sources = $(storage_tables) $(history_tables) $(parser_sources) \
 generated_sources = $(public_headers) $(distributed_sources)
 # bmake must publish build outputs locally even when a release ships copies.
 .NOPATH: $(generated_sources)
-CLEANFILES = $(public_headers) $(public_headers:%=%.tmp) lib/sqlite-helper-gen
+CLEANFILES = $(public_headers) $(public_headers:%=%.tmp) lib/sqlite-helper-gen \
+    $(EXTRA_PROGRAMS) $(EXTRA_LIBRARIES)
 MAINTAINERCLEANFILES = $(distributed_sources)
-DISTCLEANFILES =
+DISTCLEANFILES = LIST.manifest LIST.real
+if SEPARATE_BUILD
+# These files are shipped in releases.  Copies in a separate build tree
+# were created by this build and should be removed by distclean.
+DISTCLEANFILES += $(distributed_sources) $(documents)
+endif
 
 
 # The descriptors are source-tree inputs, including in a VPATH build.

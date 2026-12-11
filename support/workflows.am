@@ -98,6 +98,9 @@ endif
 install_driver = $(MAKE) -f Makefile.global -f "$(abs_top_srcdir)/support/install.mk" srcdir="$(abs_top_srcdir)" \
     storage_method_programs="$(storage_method_programs) $(storage_method_scripts)" \
     history_method_programs="$(history_method_programs) $(history_method_scripts)"
+uninstall-local:
+	@echo "INN does not support make uninstall." >&2; exit 1
+
 install-exec-local: all-am
 	$(install_driver) install-programs
 install-data-local: install-exec-local

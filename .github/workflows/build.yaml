@@ -404,6 +404,10 @@ jobs:
           ../release-src/configure --with-sendmail=/usr/sbin/sendmail
           "$MAKE" -C frontends -j"$(nproc)" warnings optional
           "$MAKE" -j"$(nproc)" YACC=false LEX=false innfeed/innfeed
+          "$MAKE" check-manifest
+          "$MAKE" -j"$(nproc)" distclean
+          find . -type f -print > "$RUNNER_TEMP/inn-distclean-files"
+          diff -u /dev/null "$RUNNER_TEMP/inn-distclean-files"
           git -C "$GITHUB_WORKSPACE" diff --exit-code
 
       - name: Refresh a changed Automake fragment
