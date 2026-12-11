@@ -205,7 +205,9 @@ jobs:
   fil-c:
     name: Fil-C
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A normal run takes five to ten minutes.  Without substitutes Nix
+    # compiles the toolchain, which a hosted runner cannot finish.
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
@@ -216,14 +218,30 @@ jobs:
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://filc.cachix.org
-            extra-trusted-public-keys = filc.cachix.org-1:8rA7kXyu1HaJuMTsAKfA9fU/+r8YtLv5KiZ5hfDNZMk=
+            extra-substituters = https://filc.cachix.org https://cache.filnix.org
+            extra-trusted-public-keys = filc.cachix.org-1:8rA7kXyu1HaJuMTsAKfA9fU/+r8YtLv5KiZ5hfDNZMk= cache.filnix.org-1:kNu33mt/bFhv8y8r/3bby7u6RhqRl0m2lQZwYZnGel4=
+      - name: Resolve the current Filnix revision
+        id: filnix
+        shell: bash
+        run: |
+          rev=$(git ls-remote https://github.com/mbrock/filnix.git HEAD | cut -f1)
+          if ! [[ $rev =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Cannot resolve the Filnix revision" >&2
+            exit 1
+          fi
+          echo "Filnix revision: $rev"
+          echo "FILNIX=github:mbrock/filnix/$rev" >> "$GITHUB_ENV"
+          # The cache below only changes when these derivations do.
+          deps=$(nix path-info --derivation --no-write-lock-file \
+            --override-input filnix "github:mbrock/filnix/$rev" \
+            './ci/fil-c#db' './ci/fil-c#cyrus_sasl' | sort | sha256sum)
+          echo "deps=${deps%% *}" >> "$GITHUB_OUTPUT"
       - name: Restore Berkeley DB and Cyrus SASL cache
         id: reader-deps
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/filnix-reader-deps.nar
-          key: filnix-reader-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/fil-c/flake.*') }}
+          key: filnix-reader-deps-${{ runner.os }}-${{ runner.arch }}-${{ steps.filnix.outputs.deps }}
       - name: Import cached dependencies
         if: steps.reader-deps.outputs.cache-hit == 'true'
         run: nix-store --import < "$RUNNER_TEMP/filnix-reader-deps.nar"
@@ -231,7 +249,8 @@ jobs:
         if: steps.reader-deps.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          nix build --no-update-lock-file --out-link "$RUNNER_TEMP/reader-dep" \
+          nix build --no-write-lock-file --override-input filnix "$FILNIX" \
+            --out-link "$RUNNER_TEMP/reader-dep" \
             './ci/fil-c#db^bin,dev,out' './ci/fil-c#cyrus_sasl^bin,dev,out'
           nix-store --query --requisites "$RUNNER_TEMP"/reader-dep* \
             | xargs nix-store --export > "$RUNNER_TEMP/filnix-reader-deps.nar"
@@ -248,7 +267,8 @@ jobs:
           sudo install -d -m 700 -o "$(id -un)" /var/filc/panics
       - name: Build with Filnix
         run: |
-          nix develop ./ci/fil-c --no-update-lock-file \
+          nix develop ./ci/fil-c --no-write-lock-file \
+            --override-input filnix "$FILNIX" \
             --profile "$RUNNER_TEMP/filnix-shell" --command bash -euc '
             ./configure --enable-keywords --with-bdb --with-sasl \
               --with-sqlite3 --with-openssl --with-zlib --with-krb5 \
