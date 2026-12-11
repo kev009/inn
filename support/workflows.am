@@ -89,6 +89,10 @@ clean-local:
 	    *) goal=clean;; esac; $(MAKE) -C site "$$goal"
 remove_configured = distclean-generic
 $(remove_configured): clean-local
+if SEPARATE_BUILD
+distclean-local: clean-local
+	@if cmp -s "$(srcdir)/site/Makefile" site/Makefile; then rm -f site/Makefile; fi
+endif
 
 # The installer preserves INN ownership, backups, and first-install semantics.
 install_driver = $(MAKE) -f Makefile.global -f "$(abs_top_srcdir)/support/install.mk" srcdir="$(abs_top_srcdir)" \

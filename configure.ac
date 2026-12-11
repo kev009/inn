@@ -914,7 +914,12 @@ LIBS=`AS_ECHO(["$LIBS"]) | sed 's/^  *//' | sed 's/   */ /g' | sed 's/  *$//'`
 
 dnl Configure our output files.  Try to keep this as limited as possible,
 dnl since it directly affects how long it takes configure to complete.
-AC_CONFIG_FILES([Makefile Makefile.global include/inn/paths.h site/Makefile support/flags.mk])
+AC_CONFIG_FILES([Makefile Makefile.global include/inn/paths.h site/rules.mk support/flags.mk])
+dnl Preserve the operator's pause and reload settings across configure runs.
+AC_CONFIG_COMMANDS([site-makefile], [
+    AS_IF([test ! -f site/Makefile],
+          [cp "$srcdir/site/Makefile" site/Makefile || exit 1])
+])
 dnl The subdirectory entry points forward goals to the single top-level graph.
 m4_foreach_w([inn_dir],
     [authprogs backends contrib control doc doc/man doc/pod expire frontends

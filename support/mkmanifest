@@ -109,7 +109,7 @@ nnrpd/Makefile
 perl/Makefile
 samples/Makefile
 scripts/Makefile
-site/Makefile
+site/rules.mk
 storage/Makefile
 tests/Makefile
 include/stamp-h1

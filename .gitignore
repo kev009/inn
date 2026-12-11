@@ -212,7 +212,8 @@
 /scripts/tally.control
 /scripts/writelog
 /site/*
-!/site/Makefile.in
+!/site/Makefile
+!/site/rules.mk.in
 !/site/getsafe.sh
 /storage/Make.methods
 /storage/buildconfig

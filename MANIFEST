@@ -791,8 +791,9 @@ scripts/simpleftp.in                  Rudimentary ftp client
 scripts/tally.control.in              Count newgroup/rmgroup messages
 scripts/writelog.in                   Write a log entry or mail it
 site                                  Site-local files (Directory)
-site/Makefile.in                      Site configuration and installation commands
+site/Makefile                         Site installation settings
 site/getsafe.sh                       Safely get config file from samples
+site/rules.mk.in                      Site configuration and installation commands
 storage                               Storage library (Directory)
 storage/buffindexed                   buffindexed overview method (Directory)
 storage/buffindexed/buffindexed.c     buffindexed overview routines

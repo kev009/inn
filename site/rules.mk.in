@@ -4,9 +4,6 @@ top = ..
 VPATH = $(srcdir)
 INSTALL = $(SHELL) $(srcdir)/../support/install-sh -p
 
-##  If you want to do ctlinnd pause/reload/go, uncomment these lines.
-#PAUSE		= pause
-#RELOAD_AND_GO	= reload go
 DIFF="diff"
 
 # Added a default rule for ".csh" because Digital UNIX has a builtin
