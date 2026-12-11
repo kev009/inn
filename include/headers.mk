@@ -45,8 +45,14 @@ include/inn/system.h: include/config.h $(srcdir)/support/mksystem
 	$(SHELL) $(srcdir)/support/mksystem $(AWK) include/config.h > $@.tmp
 	mv $@.tmp $@
 
-# Read the operator's configured suffix only when generating the header.
-VERSION_EXTRA = `$(SED) -n 's/^VERSION_EXTRA[[:space:]]*=[[:space:]]*//p' "$(abs_builddir)/Makefile.global"`
+# Makefile.global owns the configured version and the operator's suffix.
+# Read it with make so its assignments and command-line overrides agree.
 include/inn/version.h: $(srcdir)/support/mkversion Makefile.global
-	(cd $(srcdir)/support && $(SHELL) ./mkversion '$(VERSION)' "$(VERSION_EXTRA)") > $@.tmp
-	mv $@.tmp $@
+	$(MAKE) -f Makefile.global -f "$(srcdir)/include/headers.mk" \
+	    srcdir="$(srcdir)" write-version-header
+
+.PHONY: write-version-header
+write-version-header:
+	(cd "$(srcdir)/support" && $(SHELL) ./mkversion "$(VERSION)" "$(VERSION_EXTRA)") \
+	    > include/inn/version.h.tmp
+	mv include/inn/version.h.tmp include/inn/version.h
