@@ -406,6 +406,14 @@ jobs:
           "$MAKE" -j"$(nproc)" YACC=false LEX=false innfeed/innfeed
           git -C "$GITHUB_WORKSPACE" diff --exit-code
 
+      - name: Refresh a changed Automake fragment
+        if: matrix.make == 'bmake'
+        run: |
+          cd "$RUNNER_TEMP/inn-build"
+          printf '\ncheck-refresh:\n\t@echo refreshed\n' >> "$GITHUB_WORKSPACE/support/compat.am"
+          bmake Makefile
+          bmake check-refresh
+
   macos:
     name: macOS
     runs-on: macos-latest

@@ -60,7 +60,7 @@ dnl Mention dependencies at the beginning of the configure output so that
 dnl people do not waste too much time finding the right packages to install.
 AC_MSG_NOTICE([Building INN requires the following dependencies to be met,
 besides a working compiler, a POSIX-compliant shell and GNU make or bmake, as well as
-Autoconf if you're bootstrapping the source code.
+Autoconf and Automake if you're bootstrapping the source code.
 POSIX-compliant tools like tail, head or sed are required by some checks
 during configure.  Please ensure they are present in the default PATH (for
 instance on Solaris, /usr/xpg4/bin or /opt/csw/bin should be added to PATH).
@@ -122,8 +122,7 @@ FreeBSD packages come with development headers by default and dependencies not
 listed are satisfied by the base FreeBSD system.
 ---
 Mandatory FreeBSD packages:
-- autoconf (generate a configuration script)
-- libtool (for library creation)
+- autoconf and automake (if bootstrapping the source code)
 - perl5
 ---
 Optional FreeBSD packages:
