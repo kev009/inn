@@ -1,0 +1,67 @@
+name: OpenBSD base make trial
+"on":
+  push:
+    branches: [trial/openbsd-base-make-b3abf7e5]
+
+permissions:
+  contents: read
+
+jobs:
+  openbsd:
+    name: OpenBSD 8.0 base make
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out PR 485 source
+        uses: actions/checkout@v7
+        with:
+          ref: b3abf7e502373619ad2083041a017948157a101c
+          persist-credentials: false
+      - run: git rev-parse HEAD
+      - name: Start OpenBSD VM
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: openbsd
+          version: '8.0'
+          shell: sh
+      - name: Bootstrap, configure, build and test with /usr/bin/make
+        shell: cpa.sh {0} --sync-files runner-to-vm
+        run: |
+          set -eux
+          uname -a
+          export MAKE=/usr/bin/make
+          ls -l "$MAKE"
+          sha256 "$MAKE"
+          ident "$MAKE" | head -15 || :
+          sudo pkg_add -I autoconf%2.72 automake%1.16 sqlite3 db%v4 cyrus-sasl-- \
+              p5-DBD-SQLite p5-Test-Pod
+          export AUTOCONF_VERSION=2.72 AUTOMAKE_VERSION=1.16
+          autoconf --version | head -1
+          automake --version | head -1
+          command -v make
+          command -v bmake || :
+          command -v gmake || :
+          ./autogen
+          if ./configure --with-sendmail=/usr/sbin/sendmail \
+              --with-sqlite3=/usr/local --with-bdb=/usr/local \
+              --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local; then
+              "$MAKE" bootstrap
+              "$MAKE" -j2
+              export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
+              "$MAKE" -j2 test
+          else
+              status=$?
+              grep -n -A12 'make that reports command-line goals' config.log || :
+              if test -f conftest.mk; then cat conftest.mk; fi
+              probe=$(mktemp /tmp/inn-goals.XXXXXXXX)
+              cat > "$probe" <<'MAKEFILE'
+          .if make(probe)
+          named_goal = yes
+          .else
+          named_goal = no
+          .endif
+          probe: ; @printf 'MAKECMDGOALS=<%s> .TARGETS=<%s> make(probe)=<%s>\n' '${MAKECMDGOALS}' '${.TARGETS}' '${named_goal}'
+          MAKEFILE
+              "$MAKE" -f "$probe" probe || :
+              exit "$status"
+          fi

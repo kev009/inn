@@ -2,7 +2,10 @@
 
 name: build
 
-"on": [push, pull_request]
+"on":
+  push:
+    branches-ignore: [trial/openbsd-base-make-b3abf7e5]
+  pull_request:
 
 jobs:
   format:
