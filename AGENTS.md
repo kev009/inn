@@ -1,8 +1,9 @@
 # Contributing to INN
 
 The [maintainer guide](doc/pod/hacking.pod) covers INN's coding conventions,
-portability requirements, and test suite. Use GNU make or bmake for the commands below.
-Set `MAKE` before configuring when using a non-default make command.
+portability requirements, and test suite. Use GNU make, bmake, or OpenBSD
+make for the commands below. Set `MAKE` before configuring when using a
+non-default make command.
 
 ## Before you report or submit
 

@@ -132,10 +132,10 @@ fetched from the release tarball.
 
 =item *
 
-INN builds with GNU B<make> or B<bmake> (the native B<make> on FreeBSD
-and NetBSD).  To choose a particular implementation, set C<MAKE> before
-configuring, for example C<MAKE=bmake ./configure>, and use the same
-command for the build, tests, and installation.
+INN builds with GNU B<make>, B<bmake>, or OpenBSD B<make>.  On FreeBSD,
+NetBSD, and OpenBSD, B<configure> selects the system B<make> by default.
+To use GNU make there, run C<MAKE=gmake ./configure> and use C<gmake>
+for the build, tests, and installation.
 
 =item *
 

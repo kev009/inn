@@ -48,15 +48,18 @@ history_libinnhist_la_LIBADD = storage/libinnstorage.la lib/libinn.la $(storage_
 # The storage and history APIs refer to one another when linked statically.
 inn_libraries = $(storage_library) $(history_library) $(storage_library) \
     $(inn_library) $(storage_libs)
-# The profiled tools also take the configured profiling linker flags.
+# Tools under profile/<component>/ need the profiling linker flags.
+# Keep duplicate libraries for executable links (static storage/history),
+# but let Libtool deduplicate dependencies recorded in .la files.
+if BMAKE
+link_area = ${@:H:H}
+AM_LIBTOOLFLAGS = ${@:N*.la:S,$@,--preserve-dup-deps,}
+else
 link_area = $(@D:profile/%=profile)
+AM_LIBTOOLFLAGS = $(if $(filter-out %.la,$@),--preserve-dup-deps)
+endif
 extra_ldflags_profile = $(PROF_LDFLAGS)
 AM_LDFLAGS = $(storage_ldflags) $(extra_ldflags_$(link_area))
-
-# Keep duplicates for executable links, including static storage/history
-# libraries.  Libtool should still deduplicate dependencies recorded in .la.
-non_library_target = $(@:%.la=)
-AM_LIBTOOLFLAGS = $(non_library_target:%=--preserve-dup-deps)
 
 include support/programs.am
 include support/daemons.am

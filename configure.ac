@@ -38,7 +38,7 @@ AC_CONFIG_AUX_DIR([support])
 AC_CONFIG_MACRO_DIRS([m4])
 
 dnl Honor MAKE for dependency tracking and for recursive builds.
-AC_ARG_VAR([MAKE], [GNU make or bmake command])
+AC_ARG_VAR([MAKE], [GNU make, bmake, or OpenBSD make command])
 AC_MSG_CHECKING([for a make that reports command-line goals])
 echo 'probe: ; @test "$(MAKECMDGOALS)$(.TARGETS)" = probe' > conftest.mk
 for inn_make in "${MAKE:-make}" gmake bmake; do
@@ -47,7 +47,7 @@ for inn_make in "${MAKE:-make}" gmake bmake; do
     AS_IF([test -n "$MAKE"],
           [AC_MSG_ERROR([$MAKE does not support command-line goals])])
 done
-AS_IF([test -z "$MAKE"], [AC_MSG_ERROR([cannot find GNU make or bmake])])
+AS_IF([test -z "$MAKE"], [AC_MSG_ERROR([cannot find GNU make, bmake, or OpenBSD make])])
 AC_MSG_RESULT([$MAKE])
 echo 'probe: ; @test "$(.TARGETS)" = probe' > conftest.mk
 AM_CONDITIONAL([BMAKE], [$MAKE -f conftest.mk probe >&AS_MESSAGE_LOG_FD 2>&1])
@@ -59,7 +59,8 @@ AM_CONDITIONAL([SEPARATE_BUILD], [test "$srcdir" != .])
 dnl Mention dependencies at the beginning of the configure output so that
 dnl people do not waste too much time finding the right packages to install.
 AC_MSG_NOTICE([Building INN requires the following dependencies to be met,
-besides a working compiler, a POSIX-compliant shell and GNU make or bmake, as well as
+besides a working compiler, a POSIX-compliant shell and a supported make
+(GNU make, bmake, or OpenBSD make), as well as
 Autoconf and Automake if you're bootstrapping the source code.
 POSIX-compliant tools like tail, head or sed are required by some checks
 during configure.  Please ensure they are present in the default PATH (for

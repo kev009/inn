@@ -123,5 +123,5 @@ execution counts and individual branch outcomes, download and extract the
 The out-of-tree Linux jobs exercise GNU make and bmake. Each builds one
 executable from a clean tree, removes generated headers, and runs the full
 suite. They check that changing an included header rebuilds the associated
-objects, stage an installation, and create a release archive. FreeBSD and
-NetBSD run the suite with their native make.
+objects, stage an installation, and create a release archive. FreeBSD,
+NetBSD, and OpenBSD run the suite with their native make.

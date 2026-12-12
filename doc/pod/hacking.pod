@@ -275,13 +275,15 @@ operator commands for comparing and installing site configuration files.
 To build in a separate directory, start with an unconfigured checkout.
 After running C<./autogen>, create a build directory, change into it and
 invoke F<configure> by its path in the source tree.  Run C<make check>
-there to build INN and run the test suite.  GNU B<make> and B<bmake>
-use the same dependency graph.  When switching implementations, configure
-a separate build directory with C<MAKE> set to the desired command.
+there to build INN and run the test suite.  GNU B<make>, B<bmake>, and
+OpenBSD B<make> use the same dependency graph.  When switching
+implementations, configure a separate build directory with C<MAKE> set to
+the desired command.
 
-After editing F<Makefile.am> or one of its included fragments, run
-C<bmake Makefile> from the top of the build tree before requesting the
-changed target.  GNU make refreshes its makefile automatically.
+When using a BSD make, run C<make Makefile> from the top of the build
+tree after editing F<Makefile.am> or one of its included fragments.
+Use C<bmake Makefile> if invoking B<bmake> by name.  GNU make refreshes
+its makefile automatically.
 
 The method descriptors under F<storage> and F<history> provide the source
 and program lists.  Their B<buildconfig> generators produce the Automake
