@@ -1,7 +1,7 @@
-name: OpenBSD base make trial
+name: OpenBSD make profiling probe
 "on":
   push:
-    branches: [trial/openbsd-base-make-b3abf7e5]
+    branches: [trial/openbsd-base-make-profile-b3abf7e5]
 
 permissions:
   contents: read
@@ -24,34 +24,18 @@ jobs:
           operating_system: openbsd
           version: '8.0'
           shell: sh
-      - name: Bootstrap, configure, build and test with /usr/bin/make
+      - name: Check profiled and standard link flags
         shell: cpa.sh {0} --sync-files runner-to-vm
         run: |
           set -eux
           uname -a
-          export MAKE=/usr/bin/make
-          ls -l "$MAKE"
-          sha256 "$MAKE"
-          ident "$MAKE" | head -15 || :
-          sudo pkg_add -I autoconf%2.72 automake%1.16 sqlite3 db%v4 cyrus-sasl-- \
-              p5-DBD-SQLite p5-Test-Pod
-          export AUTOCONF_VERSION=2.72 AUTOMAKE_VERSION=1.16
-          autoconf --version | head -1
-          automake --version | head -1
-          command -v make
-          command -v bmake || :
-          command -v gmake || :
-          ./autogen
-          ./configure --with-sendmail=/usr/sbin/sendmail \
-              --with-sqlite3=/usr/local --with-bdb=/usr/local \
-              --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local
-          probe=$(mktemp /tmp/inn-libtoolflags.XXXXXXXX)
-          awk '/^AM_LIBTOOLFLAGS =/{print}' Makefile > "$probe"
+          probe=$(mktemp /tmp/inn-profile.XXXXXXXX)
+          awk '/^(link_area|extra_ldflags_profile|AM_LDFLAGS) =/{print}' Makefile.am > "$probe"
           cat >> "$probe" <<'MAKEFILE'
-          storage/trash/trash.lo storage/libinnstorage.la frontends/sm: ; @printf 'target=<%s> AM_LIBTOOLFLAGS=<%s>\n' '$@' '$(AM_LIBTOOLFLAGS)'; case '$@' in *.la) test -z '$(AM_LIBTOOLFLAGS)';; *) test '$(AM_LIBTOOLFLAGS)' = --preserve-dup-deps;; esac
+          PROF_LDFLAGS = expected-profile-flag
+          trial_link_area = ${@:H:H}
+          trial_flags = $(extra_ldflags_$(trial_link_area))
+          frontends/sm profile/frontends/sm: ; @printf 'target=<%s> link_area=<%s> flags=<%s> parent=<%s> parent_flags=<%s>\n' '$@' '$(link_area)' '$(AM_LDFLAGS)' '$(trial_link_area)' '$(trial_flags)'
           MAKEFILE
-          (cd /tmp && "$MAKE" -f "$probe" storage/trash/trash.lo storage/libinnstorage.la frontends/sm)
-          "$MAKE" bootstrap
-          "$MAKE" -j2
-          export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
-          "$MAKE" -j2 test
+          cat "$probe"
+          (cd /tmp && /usr/bin/make -f "$probe" frontends/sm profile/frontends/sm)

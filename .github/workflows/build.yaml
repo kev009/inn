@@ -4,7 +4,7 @@ name: build
 
 "on":
   push:
-    branches-ignore: [trial/openbsd-base-make-b3abf7e5]
+    branches-ignore: [trial/openbsd-base-make-profile-b3abf7e5]
   pull_request:
 
 jobs:
