@@ -46,7 +46,23 @@ jobs:
               --with-sqlite3=/usr/local --with-bdb=/usr/local \
               --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local; then
               "$MAKE" bootstrap
-              "$MAKE" -j2
+              if "$MAKE" -j2; then
+                  :
+              else
+                  status=$?
+                  probe=$(mktemp /tmp/inn-percent.XXXXXXXX)
+                  cat > "$probe" <<'MAKEFILE'
+          non_library_target = $(@:%.la=)
+          AM_LIBTOOLFLAGS = $(non_library_target:%=--preserve-dup-deps)
+          sql_inputs = history/hissqlite/hissqlite-read.sql
+          sql_stamps = $(sql_inputs:%.sql=.inn-gen/%.stamp)
+          storage/trash/trash.lo storage/libinnstorage.la: ; @printf 'target=<%s> non_library_target=<%s> AM_LIBTOOLFLAGS=<%s> sql_stamps=<%s> goals=<%s>\n' '$@' '$(non_library_target)' '$(AM_LIBTOOLFLAGS)' '$(sql_stamps)' '$(.TARGETS)'
+          MAKEFILE
+                  (cd /tmp && "$MAKE" -f "$probe" storage/trash/trash.lo storage/libinnstorage.la)
+                  "$MAKE" -n storage/trash/trash.lo
+                  "$MAKE" -n AM_LIBTOOLFLAGS=--preserve-dup-deps storage/trash/trash.lo
+                  exit "$status"
+              fi
               export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
               "$MAKE" -j2 test
           else
