@@ -15,7 +15,7 @@ jobs:
       - name: Check out trial fix
         uses: actions/checkout@v7
         with:
-          ref: 2400d6181c9aa30976485dbeb48d8c47d2d5e665
+          ref: 02b59529f651833b5b909d312bd30d8e92951a33
           persist-credentials: false
       - run: git rev-parse HEAD
       - name: Start OpenBSD VM
@@ -24,15 +24,11 @@ jobs:
           operating_system: openbsd
           version: '8.0'
           shell: sh
-      - name: Bootstrap, configure, build and test with /usr/bin/make
+      - name: Verify normal and profiled links in a separate static build
         shell: cpa.sh {0} --sync-files runner-to-vm
         run: |
           set -eux
           uname -a
-          export MAKE=/usr/bin/make
-          ls -l "$MAKE"
-          sha256 "$MAKE"
-          ident "$MAKE" | head -15 || :
           sudo pkg_add -I autoconf%2.72 automake%1.16 sqlite3 db%v4 cyrus-sasl-- \
               p5-DBD-SQLite p5-Test-Pod
           export AUTOCONF_VERSION=2.72 AUTOMAKE_VERSION=1.16
@@ -42,16 +38,21 @@ jobs:
           command -v bmake || :
           command -v gmake || :
           ./autogen
-          ./configure --with-sendmail=/usr/sbin/sendmail \
+          srcdir=$PWD
+          builddir=$(mktemp -d)
+          cd "$builddir"
+          "$srcdir/configure" --disable-shared --with-sendmail=/usr/sbin/sendmail \
               --with-sqlite3=/usr/local --with-bdb=/usr/local \
               --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local
-          probe=$(mktemp /tmp/inn-libtoolflags.XXXXXXXX)
-          awk '/^AM_LIBTOOLFLAGS =/{print}' Makefile > "$probe"
-          cat >> "$probe" <<'MAKEFILE'
-          storage/trash/trash.lo storage/libinnstorage.la frontends/sm: ; @printf 'target=<%s> AM_LIBTOOLFLAGS=<%s>\n' '$@' '$(AM_LIBTOOLFLAGS)'; case '$@' in *.la) test -z '$(AM_LIBTOOLFLAGS)';; *) test '$(AM_LIBTOOLFLAGS)' = --preserve-dup-deps;; esac
-          MAKEFILE
-          (cd /tmp && "$MAKE" -f "$probe" storage/trash/trash.lo storage/libinnstorage.la frontends/sm)
-          "$MAKE" bootstrap
-          "$MAKE" -j2
-          export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
-          "$MAKE" -j2 test
+          grep '^MAKE = make$' Makefile
+          /usr/bin/make bootstrap
+          flags=$(sed -n 's/^PROF_LDFLAGS = //p' Makefile)
+          /usr/bin/make -j2 V=1 "PROF_LDFLAGS=$flags -Wl,-Map,$builddir/sm.map" frontends/sm
+          test -x frontends/sm
+          test ! -e sm.map
+          /usr/bin/make -j2 V=1 "PROF_LDFLAGS=$flags -Wl,-Map,$builddir/sm.map" profile/frontends/sm
+          test -x profile/frontends/sm
+          test -s sm.map
+          printf '\ncheck-refresh:\n\t@echo refreshed\n' >> "$srcdir/support/compat.am"
+          /usr/bin/make Makefile
+          /usr/bin/make check-refresh
