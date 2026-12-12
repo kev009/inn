@@ -55,8 +55,11 @@ AM_LDFLAGS = $(storage_ldflags) $(extra_ldflags_$(link_area))
 
 # Keep duplicates for executable links, including static storage/history
 # libraries.  Libtool should still deduplicate dependencies recorded in .la.
-non_library_target = $(@:%.la=)
-AM_LIBTOOLFLAGS = $(non_library_target:%=--preserve-dup-deps)
+if BMAKE
+AM_LIBTOOLFLAGS = ${@:N*.la:S,$@,--preserve-dup-deps,}
+else
+AM_LIBTOOLFLAGS = $(if $(filter-out %.la,$@),--preserve-dup-deps)
+endif
 
 include support/programs.am
 include support/daemons.am
