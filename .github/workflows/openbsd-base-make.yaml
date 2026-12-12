@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Check out PR 485 source
+      - name: Check out trial fix
         uses: actions/checkout@v7
         with:
-          ref: b3abf7e502373619ad2083041a017948157a101c
+          ref: 2400d6181c9aa30976485dbeb48d8c47d2d5e665
           persist-credentials: false
       - run: git rev-parse HEAD
       - name: Start OpenBSD VM
@@ -42,42 +42,16 @@ jobs:
           command -v bmake || :
           command -v gmake || :
           ./autogen
-          if ./configure --with-sendmail=/usr/sbin/sendmail \
+          ./configure --with-sendmail=/usr/sbin/sendmail \
               --with-sqlite3=/usr/local --with-bdb=/usr/local \
-              --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local; then
-              "$MAKE" bootstrap
-              if "$MAKE" -j2; then
-                  :
-              else
-                  status=$?
-                  probe=$(mktemp /tmp/inn-percent.XXXXXXXX)
-                  cat > "$probe" <<'MAKEFILE'
-          non_library_target = $(@:%.la=)
-          AM_LIBTOOLFLAGS = $(non_library_target:%=--preserve-dup-deps)
-          sql_inputs = history/hissqlite/hissqlite-read.sql
-          sql_stamps = $(sql_inputs:%.sql=.inn-gen/%.stamp)
-          storage/trash/trash.lo storage/libinnstorage.la: ; @printf 'target=<%s> non_library_target=<%s> AM_LIBTOOLFLAGS=<%s> sql_stamps=<%s> goals=<%s>\n' '$@' '$(non_library_target)' '$(AM_LIBTOOLFLAGS)' '$(sql_stamps)' '$(.TARGETS)'
+              --with-bdb-include=/usr/local/include/db4 --with-sasl=/usr/local
+          probe=$(mktemp /tmp/inn-libtoolflags.XXXXXXXX)
+          awk '/^AM_LIBTOOLFLAGS =/{print}' Makefile > "$probe"
+          cat >> "$probe" <<'MAKEFILE'
+          storage/trash/trash.lo storage/libinnstorage.la frontends/sm: ; @printf 'target=<%s> AM_LIBTOOLFLAGS=<%s>\n' '$@' '$(AM_LIBTOOLFLAGS)'; case '$@' in *.la) test -z '$(AM_LIBTOOLFLAGS)';; *) test '$(AM_LIBTOOLFLAGS)' = --preserve-dup-deps;; esac
           MAKEFILE
-                  (cd /tmp && "$MAKE" -f "$probe" storage/trash/trash.lo storage/libinnstorage.la)
-                  "$MAKE" -n storage/trash/trash.lo
-                  "$MAKE" -n AM_LIBTOOLFLAGS=--preserve-dup-deps storage/trash/trash.lo
-                  exit "$status"
-              fi
-              export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
-              "$MAKE" -j2 test
-          else
-              status=$?
-              grep -n -A12 'make that reports command-line goals' config.log || :
-              if test -f conftest.mk; then cat conftest.mk; fi
-              probe=$(mktemp /tmp/inn-goals.XXXXXXXX)
-              cat > "$probe" <<'MAKEFILE'
-          .if make(probe)
-          named_goal = yes
-          .else
-          named_goal = no
-          .endif
-          probe: ; @printf 'MAKECMDGOALS=<%s> .TARGETS=<%s> make(probe)=<%s>\n' '${MAKECMDGOALS}' '${.TARGETS}' '${named_goal}'
-          MAKEFILE
-              "$MAKE" -f "$probe" probe || :
-              exit "$status"
-          fi
+          (cd /tmp && "$MAKE" -f "$probe" storage/trash/trash.lo storage/libinnstorage.la frontends/sm)
+          "$MAKE" bootstrap
+          "$MAKE" -j2
+          export AUTHOR_TESTING=1 C_TAP_VERBOSE=1
+          "$MAKE" -j2 test
