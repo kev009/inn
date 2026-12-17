@@ -1860,7 +1860,7 @@ ovaddrec(GROUPENTRY *ge, ARTNUM artnum, TOKEN token, char *data, int len,
     return true;
 }
 
-bool
+OVADDRESULT
 buffindexed_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
                 int len, time_t arrived, time_t expires)
 {
@@ -1870,21 +1870,21 @@ buffindexed_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
 
     if (len > OV_BLOCKSIZE) {
         warn("buffindexed: overview data is too large %d", len);
-        return true;
+        return OVADDREJECTED;
     }
 
     gloc = GROUPfind(group, false, &failed);
     if (failed)
-        return false;
+        return OVADDFAILED;
     if (GROUPLOCempty(gloc)) {
-        return true;
+        return OVADDCOMPLETED;
     }
     GROUPlock(gloc, INN_LOCK_WRITE);
     /* prepend block(s) if needed. */
     ge = &GROUPentries[gloc.recno];
     if (Cutofflow && ge->low > artnum) {
         GROUPlock(gloc, INN_LOCK_UNLOCK);
-        return true;
+        return OVADDCOMPLETED;
     }
 #ifdef OV_DEBUG
     if (!ovaddrec(ge, artnum, token, data, len, arrived, expires, NULL)) {
@@ -1894,13 +1894,13 @@ buffindexed_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
         if (Nospace) {
             GROUPlock(gloc, INN_LOCK_UNLOCK);
             warn("buffindexed: no space left for buffer, adding '%s'", group);
-            return false;
+            return OVADDFAILED;
         }
         warn("buffindexed: could not add overview for '%s'", group);
     }
     GROUPlock(gloc, INN_LOCK_UNLOCK);
 
-    return true;
+    return OVADDCOMPLETED;
 }
 
 bool

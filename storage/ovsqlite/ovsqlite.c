@@ -890,7 +890,7 @@ ovsqlite_groupdel(const char *group)
     return true;
 }
 
-bool
+OVADDRESULT
 ovsqlite_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
              int len, time_t arrived, time_t expires)
 {
@@ -903,11 +903,11 @@ ovsqlite_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
 
     if (direct_reader) {
         warn("ovsqlite: add not available in direct reader mode");
-        return false;
+        return OVADDFAILED;
     }
     if (sock == -1) {
         warn("ovsqlite: not connected to server");
-        return false;
+        return OVADDFAILED;
     }
 
     groupname_len = strlen(group);
@@ -919,7 +919,7 @@ ovsqlite_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
     if (overview_len > MAX_OVDATA_SIZE) {
         warn("Too large overview data of %u bytes (most certainly spam)",
              overview_len);
-        return false;
+        return OVADDREJECTED;
     }
 
     start_request(request_add_article);
@@ -933,22 +933,22 @@ ovsqlite_add(const char *group, ARTNUM artnum, TOKEN token, char *data,
     pack_now(request, data, overview_len);
     finish_request();
     if (!write_request())
-        return false;
+        return OVADDFAILED;
 
     if (!read_response())
-        return false;
+        return OVADDFAILED;
     code = start_response();
     if (!finish_response())
-        return false;
+        return OVADDFAILED;
     switch (code) {
     case response_ok:
     case response_no_group:
         /* Handle unknown newsgroups as a success.
          * For instance for crossposts to newsgroups not present or no longer
          * present in active. */
-        return true;
+        return OVADDCOMPLETED;
     default:
-        return false;
+        return OVADDFAILED;
     }
 }
 
@@ -1734,12 +1734,12 @@ ovsqlite_groupdel(const char *group UNUSED)
     return false;
 }
 
-bool
+OVADDRESULT
 ovsqlite_add(const char *group UNUSED, ARTNUM artnum UNUSED,
              TOKEN token UNUSED, char *data UNUSED, int len UNUSED,
              time_t arrived UNUSED, time_t expires UNUSED)
 {
-    return false;
+    return OVADDFAILED;
 }
 
 bool

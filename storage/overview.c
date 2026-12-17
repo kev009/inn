@@ -173,8 +173,9 @@ overview_add(struct overview *overview, const char *group,
 
     /* Call the underlying method. */
     return overview->method->add(
-        group, data->number, data->token, overview->overdata->data,
-        overview->overdata->left, data->arrived, data->expires);
+               group, data->number, data->token, overview->overdata->data,
+               overview->overdata->left, data->arrived, data->expires)
+           == OVADDCOMPLETED;
 }
 
 

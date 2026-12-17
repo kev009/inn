@@ -257,15 +257,16 @@ else
     tail -n 40 "$tmpdir/server.log" | sed 's/^/# /'
 fi
 
-# Tests 4-7: run the writer (4 TAP tests from inside), including visibility
-# on an independent connection before the writer closes.
+# Tests 4-7: run the writer (5 TAP tests from inside), including an oversized
+# record rejection and visibility on an independent connection before the
+# writer closes.
 writer_output=$($writer 2>&1)
 writer_rc=$?
 writer_count=$(echo "$writer_output" | grep -c "^ok ")
-if [ $writer_rc -eq 0 ] && [ "$writer_count" -eq 4 ]; then
+if [ $writer_rc -eq 0 ] && [ "$writer_count" -eq 5 ]; then
     printcount "ok" "# writer open"
-    printcount "ok" "# writer load"
-    if echo "$writer_output" | grep -qi '^ok 3.*# *skip'; then
+    printcount "ok" "# writer load and oversized record rejection"
+    if echo "$writer_output" | grep -qi '^ok 4.*# *skip'; then
         printcount "ok" "# skip SQLite did not enable WAL mode"
     else
         printcount "ok" "# idle commit visible while writer remains open"
@@ -616,14 +617,14 @@ if start_fallback_server server.log block; then
         sed 's/^/# /' "$fbdir/server.log"
         printcount "not ok" "# probe failure reported"
     fi
-    # The writer must see a database not in WAL mode, which its test 3 gives
+    # The writer must see a database not in WAL mode, which its test 4 gives
     # as the reason for its skip.
     writer_output=$($writer 2>&1)
     writer_rc=$?
     writer_count=$(echo "$writer_output" | grep -c "^ok ")
-    if [ $writer_rc -eq 0 ] && [ "$writer_count" -eq 4 ] \
+    if [ $writer_rc -eq 0 ] && [ "$writer_count" -eq 5 ] \
         && echo "$writer_output" \
-        | grep -q '^ok 3 # skip SQLite did not enable WAL mode'; then
+        | grep -q '^ok 4 # skip SQLite did not enable WAL mode'; then
         printcount "ok" "# writer works in rollback mode"
     else
         echo "# Writer failed (rc=$writer_rc):"

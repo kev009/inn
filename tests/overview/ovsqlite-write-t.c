@@ -28,6 +28,8 @@
 /* The same fake token used by overview-t.c. */
 static const TOKEN faketoken = {1, 1, ""};
 
+#define OVERSIZED_LENGTH 100001
+
 #ifdef HAVE_SQLITE3
 /* The server commits a WAL transaction after 250 ms without a modifying
    request.  Stay clearly below that when deciding that no commit may have
@@ -342,8 +344,10 @@ main(int argc, char *argv[])
 {
     FILE *f;
     char buffer[4096];
+    char *oversized, *xref;
     char *start;
     unsigned long artnum;
+    size_t oversized_len, xref_len;
     char flag[] = NF_FLAG_OK_STRING;
     /* Track which groups we've already added. */
     char *seen_groups[64];
@@ -362,7 +366,7 @@ main(int argc, char *argv[])
         skip_all("SQLite support not compiled");
 #endif
     }
-    test_init(4);
+    test_init(5);
     /* The fresh server's configured 30-second transaction limit cannot
        produce a false pass before this whole-writer deadline. */
     alarm(20);
@@ -431,7 +435,19 @@ main(int argc, char *argv[])
     /* Test 2: all articles were loaded. */
     ok(2, narticles > 0);
 
-    /* Test 3: idle commit makes rows visible before the writer disconnects.
+    /* Test 3: an overview record rejected for its size is not a storage
+       failure, and is not sent to the server. */
+    xasprintf(&xref, "\tXref: inn.example.com %s:999999", seen_groups[0]);
+    xref_len = strlen(xref);
+    oversized_len = OVERSIZED_LENGTH;
+    oversized = xmalloc(oversized_len);
+    memset(oversized, 'x', oversized_len);
+    memcpy(oversized + oversized_len - xref_len, xref, xref_len);
+    ok(3, OVadd(faketoken, oversized, oversized_len, 0, 0) == OVADDREJECTED);
+    free(oversized);
+    free(xref);
+
+    /* Test 4: idle commit makes rows visible before the writer disconnects.
        Direct readers see only committed rows, so use an independent
        connection while the writer stays open.  This needs WAL mode. */
 #ifdef HAVE_SQLITE3
@@ -441,18 +457,18 @@ main(int argc, char *argv[])
 
         wal = snapshot_open(&snap);
         if (wal == 0)
-            skip(3, "SQLite did not enable WAL mode");
+            skip(4, "SQLite did not enable WAL mode");
         else
-            ok(3, wal > 0 && wait_for_commit(&snap, narticles, NULL, NULL));
+            ok(4, wal > 0 && wait_for_commit(&snap, narticles, NULL, NULL));
         snapshot_close(&snap);
     }
 #else
-    skip(3, "SQLite support not compiled");
+    skip(4, "SQLite support not compiled");
 #endif
 
-    /* Test 4: close succeeds. */
+    /* Test 5: close succeeds. */
     OVclose();
-    ok(4, true);
+    ok(5, true);
 
     for (i = 0; i < ngroups; i++)
         free(seen_groups[i]);

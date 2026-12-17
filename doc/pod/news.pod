@@ -75,6 +75,14 @@ L</Upgrading from 2.6 to 2.7> as well.
 
 =item *
 
+Oversized overview records rejected by B<ovsqlite> no longer consume
+B<innd>'s global I/O-error budget and eventually throttle the server.  The
+B<buffindexed> overview method now also reports its per-record size limit as
+a rejection instead of claiming the overview was created.  Other groups in
+a crosspost are still stored when one group rejects the record.
+
+=item *
+
 The B<-o> flag of B<innfeed>, which limits the amount of article data
 kept in memory, now works.  Previously, B<innfeed> always stopped at
 startup with an assertion failure when it was given.  Its value must
