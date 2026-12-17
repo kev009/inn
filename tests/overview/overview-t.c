@@ -698,7 +698,7 @@ check_rejected_crosspost(bool rejected_first)
         OVgroupstats((char *) fitting, NULL, NULL, &fitting_count, NULL);
     rejected_stats =
         OVgroupstats((char *) rejected, NULL, NULL, &rejected_count, NULL);
-    result = add_result == OVADDREJECTED && fitting_stats && fitting_count == 1
+    result = add_result == OVADDPARTIAL && fitting_stats && fitting_count == 1
              && rejected_stats && rejected_count == 0;
     if (!result)
         diag("crosspost result %d, fitting stats %d count %d, rejected stats"

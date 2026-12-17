@@ -38,6 +38,7 @@
 #include "inn/innconf.h"
 #include "inn/libinn.h"
 #include "inn/messages.h"
+#include "inn/ov.h"
 #include "inn/storage.h"
 #include "tap/basic.h"
 #include "tap/messages.h"
@@ -62,6 +63,38 @@ static char *histpath;
 /* Whether syslog changes errno, set while history writes fail and the
    channel closes. */
 static bool syslog_changes_errno = false;
+
+/* Results supplied to the test copy of art.c. */
+static OVADDRESULT overview_add_result = OVADDCOMPLETED;
+static bool overview_self_expiring = false;
+static unsigned int overview_cancel_count = 0;
+
+OVADDRESULT overview_reject_test_OVadd(TOKEN, char *, int, time_t, time_t);
+bool overview_reject_test_SMprobe(PROBETYPE, TOKEN *, void *);
+bool overview_reject_test_SMcancel(TOKEN);
+
+OVADDRESULT
+overview_reject_test_OVadd(TOKEN token UNUSED, char *data UNUSED,
+                           int len UNUSED, time_t arrived UNUSED,
+                           time_t expires UNUSED)
+{
+    return overview_add_result;
+}
+
+bool
+overview_reject_test_SMprobe(PROBETYPE type, TOKEN *token, void *value)
+{
+    if (type == SELFEXPIRE)
+        return overview_self_expiring;
+    return SMprobe(type, token, value);
+}
+
+bool
+overview_reject_test_SMcancel(TOKEN token)
+{
+    overview_cancel_count++;
+    return SMcancel(token);
+}
 
 /* Replace syslog in the innd objects linked into this test, discarding the
    message.  Built with _FORTIFY_SOURCE on glibc, they call __syslog_chk
@@ -450,7 +483,7 @@ main(void)
     int saved;
     CHANNEL *cp;
 
-    test_init(35);
+    test_init(51);
     test_cleanup_register(cleanup);
     alarm(30);
 
@@ -567,6 +600,65 @@ main(void)
     end_channel(cp, fds[1]);
 
     free(article);
+
+    /* A total overview rejection would leave a non-self-expiring article
+       without an expiry path under group-based expiry.  Reject it
+       permanently and remove it from storage. */
+    innconf->enableoverview = true;
+    innconf->groupbaseexpiry = true;
+    innconf->remembertrash = false;
+    overview_add_result = OVADDREJECTED;
+    overview_self_expiring = false;
+
+    cp = new_channel(fds);
+    article = make_article("TAKETHIS", "<overview-reject@example.invalid>");
+    send_string(cp, fds[1], article);
+    ok_string(36, "439 <overview-reject@example.invalid>\r\n",
+              read_replies(fds[1]));
+    ok(37, !HIScheck(History, "<overview-reject@example.invalid>"));
+    ok_int(38, 1, overview_cancel_count);
+    ok_int(39, CSgetcmd, cp->State);
+    ok(40, cp->Type != CTfree && CHANreading(cp));
+    end_channel(cp, fds[1]);
+    free(article);
+
+    cp = new_channel(fds);
+    article = make_article("IHAVE", "<overview-ihave@example.invalid>");
+    send_string(cp, fds[1], article);
+    ok_string(41, "335 Send it\r\n437 Can't store overview\r\n",
+              read_replies(fds[1]));
+    ok(42, !HIScheck(History, "<overview-ihave@example.invalid>"));
+    ok_int(43, 2, overview_cancel_count);
+    ok_int(44, CSgetcmd, cp->State);
+    ok(45, cp->Type != CTfree && CHANreading(cp));
+    end_channel(cp, fds[1]);
+    free(article);
+
+    /* Self-expiring articles and partial crossposts retain an expiry path and
+       therefore remain accepted. */
+    overview_self_expiring = true;
+    cp = new_channel(fds);
+    article = make_article("TAKETHIS", "<overview-self@example.invalid>");
+    send_string(cp, fds[1], article);
+    ok_string(46, "239 <overview-self@example.invalid>\r\n",
+              read_replies(fds[1]));
+    ok(47, HIScheck(History, "<overview-self@example.invalid>"));
+    ok_int(48, 2, overview_cancel_count);
+    end_channel(cp, fds[1]);
+    free(article);
+
+    overview_add_result = OVADDPARTIAL;
+    overview_self_expiring = false;
+    cp = new_channel(fds);
+    article = make_article("TAKETHIS", "<overview-partial@example.invalid>");
+    send_string(cp, fds[1], article);
+    ok_string(49, "239 <overview-partial@example.invalid>\r\n",
+              read_replies(fds[1]));
+    ok(50, HIScheck(History, "<overview-partial@example.invalid>"));
+    ok_int(51, 2, overview_cancel_count);
+    end_channel(cp, fds[1]);
+    free(article);
+
     free(text);
     ICDclose();
     free(errors);

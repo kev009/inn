@@ -79,7 +79,10 @@ Oversized overview records rejected by B<ovsqlite> no longer consume
 B<innd>'s global I/O-error budget and eventually throttle the server.  The
 B<buffindexed> overview method now also reports its per-record size limit as
 a rejection instead of claiming the overview was created.  Other groups in
-a crosspost are still stored when one group rejects the record.
+a crosspost are still stored when one group rejects the record.  When every
+group rejects a record, B<innd> now rejects and removes an article that uses
+non-self-expiring storage with newsgroup-based expiry, instead of accepting an
+article that has no expiry path.
 
 =item *
 

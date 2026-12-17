@@ -301,7 +301,8 @@ FlushOverTmpFile(void)
         }
         token = TextToToken(q);
         result = OVadd(token, r, strlen(r), arrived, expires);
-        if (result == OVADDFAILED || result == OVADDREJECTED) {
+        if (result == OVADDFAILED || result == OVADDREJECTED
+            || result == OVADDPARTIAL) {
             if (result == OVADDFAILED && OVctl(OVSPACE, (void *) &f)
                 && (int) (f + 0.01f) == OV_NOSPACE) {
                 warn("no space left for overview");
@@ -311,7 +312,10 @@ FlushOverTmpFile(void)
                 else
                     exit(1);
             }
-            warn("cannot write overview data \"%.40s\"", q);
+            if (result == OVADDPARTIAL)
+                warn("cannot write all overview data \"%.40s\"", q);
+            else
+                warn("cannot write overview data \"%.40s\"", q);
         }
     }
     /* Check for errors and close. */
@@ -371,7 +375,8 @@ WriteOverLine(TOKEN *token, const char *xrefs, int xrefslen, char *overdata,
             fputc('\n', Overchan);
         } else {
             result = OVadd(*token, overdata, overlen, arrived, expires);
-            if (result != OVADDFAILED && result != OVADDREJECTED)
+            if (result != OVADDFAILED && result != OVADDREJECTED
+                && result != OVADDPARTIAL)
                 return;
             if (result == OVADDFAILED && OVctl(OVSPACE, (void *) &f)
                 && (int) (f + 0.01f) == OV_NOSPACE) {
@@ -379,8 +384,12 @@ WriteOverLine(TOKEN *token, const char *xrefs, int xrefslen, char *overdata,
                 OVclose();
                 exit(1);
             }
-            warn("cannot write overview data for article %s",
-                 TokenToText(*token));
+            if (result == OVADDPARTIAL)
+                warn("cannot write all overview data for article %s",
+                     TokenToText(*token));
+            else
+                warn("cannot write overview data for article %s",
+                     TokenToText(*token));
         }
         return;
     }

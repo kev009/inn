@@ -419,10 +419,11 @@ The B<OVgroupdel> function informs the overview method that the specified
 newsgroup is being removed.
 
 The B<OVadd> function stores overview data.  It returns B<OVADDCOMPLETED> on
-success, B<OVADDFAILED> for a storage failure, or B<OVADDREJECTED> when an
-overview method cannot store at least one group record because of a
-per-record limit.  Other groups in a crosspost are still attempted after a
-record is rejected.
+success, B<OVADDFAILED> for a storage failure, B<OVADDREJECTED> when an
+overview method cannot store any group record because of a per-record limit,
+or B<OVADDPARTIAL> when at least one group record was stored and at least one
+was rejected.  Other groups in a crosspost are still attempted after a record
+is rejected.
 
 When I<ovgrouppat> is set, B<OVadd> returns B<OVADDGROUPNOMATCH> if a group
 matches a poison pattern.  An ordinary pattern mismatch is skipped.  If the
