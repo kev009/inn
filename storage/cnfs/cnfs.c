@@ -1160,10 +1160,14 @@ CNFSArtMayBeHere(CYCBUFF *cycbuff, off_t offset, uint32_t cycnum)
             }
             last_refresh = inn_deadline_now_r(&timer).tv_sec;
             refreshed = true;
-        } else if (cycnum == cycbuff->cyclenum + 1) { /* rollover ? */
-            CNFSReadFreeAndCycle(cycbuff);
         }
     }
+    /* expireover can have a buffer open read/write when innd rolls it
+       over.  Check for the next cycle in either mode, but never replace
+       a writer's unflushed free pointer with the one in the header. */
+    if (SMpreopen && !cycbuff->needflush && cycnum == cycbuff->cyclenum + 1)
+        CNFSReadFreeAndCycle(cycbuff);
+
     /* Basic range checks.
      * Our intent is to avoid a false negative response, *not* a false positive
      * response. */

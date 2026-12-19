@@ -28,8 +28,9 @@ main(void)
 {
     CYCBUFF buffer = {0};
     CYCBUFFEXTERN header = {0};
+    ULONG map[CNFS_BEFOREBITF / sizeof(ULONG) + 1] = {0};
 
-    plan(6);
+    plan(10);
     SMpreopen = true;
     SMopenmode = false;
     cycbufftab = &buffer;
@@ -69,5 +70,28 @@ main(void)
     strcpy(header.cyclenuma, "9");
     lookup(&buffer, 100);
     is_int(9, buffer.cyclenum, "first lookup after shutdown refreshes");
+
+    /* expireover opens buffers read/write.  Simulate innd rolling the
+       buffer over and storing an article in the first data block. */
+    SMopenmode = true;
+    buffer.blksz = CNFS_DFL_BLOCKSIZE;
+    buffer.minartoffset = CNFS_HDR_PAGESIZE;
+    buffer.len = 1024 * 1024;
+    buffer.bitfield = map;
+    strcpy(header.cyclenuma, "a");
+    strcpy(header.freea, "5000");
+    memcpy(map, &header, sizeof(header));
+    map[ARRAY_SIZE(map) - 1] = ULONG_MAX;
+    ok(CNFSArtMayBeHere(&buffer, buffer.minartoffset, 10),
+       "a read/write lookup finds an article after rollover");
+    is_int(10, buffer.cyclenum, "the cached cycle advances");
+    is_int(0x5000, buffer.free, "the free pointer is refreshed");
+
+    /* A writer may have advanced beyond the last header it flushed. */
+    buffer.needflush = true;
+    buffer.free = 0x6000;
+    lookup(&buffer, 11);
+    is_int(0x6000, buffer.free,
+           "a lookup preserves an unflushed free pointer");
     return 0;
 }

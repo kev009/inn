@@ -578,6 +578,13 @@ adjustment no longer delays the periodic refresh of cycbuff headers.
 
 =item *
 
+B<expireover> could remove overview entries for live articles stored by
+B<innd> after a CNFS buffer rolled over during expiration.  It now
+refreshes the buffer header when an article token indicates the next
+cycle, even when the buffer is open for writing.
+
+=item *
+
 Fixed a memory leak in B<overchan> that caused its memory use to grow with
 each article processed by an overview channel.
 
