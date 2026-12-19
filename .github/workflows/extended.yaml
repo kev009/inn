@@ -257,11 +257,11 @@ jobs:
           ci/extended
           result=$?
           set -e
+          if [ -f /tmp/inn-dbz-close-trace ]; then
+            echo 'DBZ close trace:'
+            cat /tmp/inn-dbz-close-trace
+          fi
           if [ "$result" -ne 0 ]; then
-            if [ -f /tmp/inn-dbz-close-trace ]; then
-              echo 'DBZ close trace:'
-              cat /tmp/inn-dbz-close-trace
-            fi
             find . -type f -name '*.core' -print
             found=0
             for core in $(find . -type f -name '*tombstone*core*'); do
