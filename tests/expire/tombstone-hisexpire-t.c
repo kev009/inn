@@ -157,6 +157,7 @@ main(void)
     bool expire_ok;
     struct stat sb;
 
+    setenv("SPARC_DBZ_TRACE", "1", 1);
     test_init(9);
 
     strlcpy(tmpdir, "tombstone-hisexp-XXXXXX", sizeof(tmpdir));

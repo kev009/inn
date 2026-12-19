@@ -258,12 +258,20 @@ jobs:
           result=$?
           set -e
           if [ "$result" -ne 0 ]; then
+            if [ -f /tmp/inn-dbz-close-trace ]; then
+              echo 'DBZ close trace:'
+              cat /tmp/inn-dbz-close-trace
+            fi
             find . -type f -name '*.core' -print
             found=0
             for core in $(find . -type f -name '*tombstone*core*'); do
               found=1
-              gdb -q -batch -ex 'set pagination off' -ex bt \
-                -ex 'info registers' -ex 'x/8i $pc' \
+              gdb -q -batch -ex 'set pagination off' -ex 'bt full' \
+                -ex 'frame 2' -ex 'p *tab' -ex 'p opendb' \
+                -ex 'p dirty' -ex 'p conf' -ex 'p idxtab' \
+                -ex 'p etab' -ex 'frame 7' -ex 'p *h' \
+                -ex 'p hisv6_dbzowner' -ex 'info registers' \
+                -ex 'x/8i $pc' \
                 tests/expire/.libs/tombstone-hisexpire.t "$core" || :
             done
             if [ "$found" -eq 0 ]; then

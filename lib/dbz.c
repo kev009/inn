@@ -829,6 +829,23 @@ bool
 dbzclose(void)
 {
     bool ret = true;
+    FILE *trace;
+    int saved_errno = errno;
+
+    trace = getenv("SPARC_DBZ_TRACE") != NULL
+                ? fopen("/tmp/inn-dbz-close-trace", "a")
+                : NULL;
+    if (trace != NULL) {
+#ifndef DO_TAGGED_HASH
+        fprintf(trace, "%ld enter open=%d dirty=%d idx=%p hash=%p\n",
+                (long) getpid(), opendb, dirty, idxtab.core, etab.core);
+#else
+        fprintf(trace, "%ld enter open=%d dirty=%d pag=%p\n",
+                (long) getpid(), opendb, dirty, pagtab.core);
+#endif
+        fclose(trace);
+    }
+    errno = saved_errno;
 
     if (!opendb) {
         warn("dbzclose: not opened!");
@@ -837,6 +854,17 @@ dbzclose(void)
 
     if (!dbzsync())
         ret = false;
+
+    saved_errno = errno;
+    trace = getenv("SPARC_DBZ_TRACE") != NULL
+                ? fopen("/tmp/inn-dbz-close-trace", "a")
+                : NULL;
+    if (trace != NULL) {
+        fprintf(trace, "%ld sync ret=%d errno=%d\n", (long) getpid(), ret,
+                saved_errno);
+        fclose(trace);
+    }
+    errno = saved_errno;
 
 #ifdef DO_TAGGED_HASH
     closehashtable(&pagtab);
@@ -860,6 +888,16 @@ dbzclose(void)
     debug("dbzclose: %s", (ret == true) ? "succeeded" : "failed");
     if (ret)
         opendb = false;
+    saved_errno = errno;
+    trace = getenv("SPARC_DBZ_TRACE") != NULL
+                ? fopen("/tmp/inn-dbz-close-trace", "a")
+                : NULL;
+    if (trace != NULL) {
+        fprintf(trace, "%ld exit ret=%d open=%d errno=%d\n",
+                (long) getpid(), ret, opendb, saved_errno);
+        fclose(trace);
+    }
+    errno = saved_errno;
     return ret;
 }
 
