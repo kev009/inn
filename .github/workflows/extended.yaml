@@ -249,7 +249,30 @@ jobs:
           gzip -dc inn.tar.gz > inn.tar
           tar xf inn.tar
           cd inn-*/
+          if [ "$(uname -s)" = NetBSD ]; then
+            export SPARC_CRASH_DIAG=1
+          fi
+          ulimit -c unlimited
+          set +e
           ci/extended
+          result=$?
+          set -e
+          if [ "$result" -ne 0 ]; then
+            find . -type f -name '*.core' -print
+            found=0
+            for core in $(find . -type f -name '*tombstone*core*'); do
+              found=1
+              gdb -q -batch -ex 'set pagination off' -ex bt \
+                -ex 'info registers' -ex 'x/8i $pc' \
+                tests/expire/.libs/tombstone-hisexpire.t "$core" || :
+            done
+            if [ "$found" -eq 0 ]; then
+              (cd tests && ../libtool --mode=execute gdb -q -batch \
+                -ex run -ex bt -ex 'info registers' --args \
+                expire/.libs/tombstone-hisexpire.t) || :
+            fi
+          fi
+          exit "$result"
           EOF
           marker=$(openssl rand -hex 16)
           echo "::stop-commands::$marker"
